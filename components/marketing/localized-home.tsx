@@ -104,13 +104,8 @@ export function LocalizedHome({ username, authenticated, owner, playHref }: Prop
             </div>
           </div>
           <AdsterraGameBanners className="adsterra-game-banners--home" />
-          <aside className="home-games-prize" aria-label="Planned weekly prize pools — not yet open">
-            <div style={{width:"100%",boxSizing:"border-box",padding:"clamp(18px,4vw,40px)",border:"2px solid #f3c766",borderRadius:"14px",background:"linear-gradient(145deg,#0d111f,#211b13)",color:"#fff",textAlign:"center"}}>
-              <p style={{margin:"0 0 8px",fontWeight:800,color:"#f3c766",letterSpacing:".08em"}}>COMING SOON · PLANNED WEEKLY PRIZES</p>
-              <p style={{margin:"0 0 8px",fontWeight:900,fontSize:"clamp(1.6rem,5vw,3rem)",color:"#f3c766"}}>$30 TOTAL PLANNED PRIZES</p>
-              <p style={{margin:"0 0 12px",fontWeight:700}}>$10 PER GAME · 3 GAMES</p>
-              <p style={{margin:0,fontSize:"clamp(.8rem,1.8vw,1rem)",lineHeight:1.5}}>Prize competitions are not open yet. Planned prizes are subject to jurisdiction-specific legal review, eligibility requirements, and published official rules. Pre-launch scores do not qualify for prizes.</p>
-            </div>
+          <aside className="home-games-prize" aria-label={language === "es" ? "30 dólares en premios totales: 10 dólares por juego" : "30 dollars in total prizes: 10 dollars per game"}>
+            <Image src="/images/racetowin-prize-banner.png.png" alt="Race To Win — $30 total prizes, $10 per game across three games" width={1536} height={512} sizes="(max-width: 760px) calc(100vw - 2rem), 1100px" />
           </aside>
           <AdsterraHomeAds />
         </div>
