@@ -62,6 +62,15 @@ export function LocalizedHome({ username, authenticated, owner, playHref }: Prop
           <aside className="home-launch-notice" role="status" aria-label="Official launch notice" style={{maxWidth:"1100px",margin:"0 auto 22px",padding:"18px 22px",border:"2px solid #f3c766",borderRadius:"14px",background:"rgba(13,17,31,.94)",color:"#fff",textAlign:"center",boxShadow:"0 8px 30px rgba(0,0,0,.3)"}}>
             <p style={{margin:"0 0 8px",fontWeight:900,fontSize:"clamp(1rem,2.7vw,1.45rem)",letterSpacing:".035em",color:"#f3c766"}}>WEBSITE UNDER CONSTRUCTION — OFFICIAL LAUNCH COMING SOON</p>
             <p style={{margin:0,fontSize:"clamp(.85rem,1.8vw,1rem)",lineHeight:1.5}}>Race To Win, Flappy Race, and Jumping Race are currently in development and testing. All displayed tournaments, rankings, prizes and balances are for testing and demonstration only. No official tournaments, cash prizes or payouts are valid before the official launch. Pre-launch scores and balances never qualify for prizes.</p>
+            <details style={{marginTop:12,textAlign:"left",borderTop:"1px solid #f3c766",paddingTop:10}}>
+              <summary style={{cursor:"pointer",fontWeight:800,color:"#f3c766",textAlign:"center"}}>PRIZE ELIGIBILITY &amp; TERRITORIAL RESTRICTIONS</summary>
+              <div style={{padding:"12px 0",lineHeight:1.6,fontSize:".9rem"}}>
+                <p>Cash-prize tournaments are not active. All pre-launch scores and balances are ineligible for prizes.</p>
+                <p>After official launch, prize entry is restricted to players aged 18 or older (or the higher local minimum age) who reside and are physically present in an expressly approved jurisdiction.</p>
+                <p><strong>Excluded from cash-prize participation: Brazil, Italy and India.</strong> Other countries and states are not automatically approved. No purchase, wager or entry fee is required. VPN use to evade eligibility restrictions is prohibited. Prizes require eligibility verification and manual approval.</p>
+                <p>Entertainment-only play is available where lawful. See the <a href="/legal/terms" style={{color:"#f3c766",textDecoration:"underline"}}>Terms &amp; Conditions</a>, <a href="/rules" style={{color:"#f3c766",textDecoration:"underline"}}>Official Rules</a> and <a href="/legal/privacy" style={{color:"#f3c766",textDecoration:"underline"}}>Privacy Policy</a>.</p>
+              </div>
+            </details>
           </aside>
           {username ? <Link className="home-player-banner" href={ROUTES.profile} aria-label={`${t.profile}: ${username}`}>{username}</Link> : null}
           <div className="home-games-grid">
