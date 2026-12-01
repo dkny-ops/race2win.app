@@ -514,7 +514,8 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls, p
   const terminal = status === "over" || status === "rejected";
   return <div style={{textAlign:"center"}}>
     {FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE && !expanded ? <p role="status">TEMPORARY PRACTICE MODE · Scores are not recorded</p> : null}
-    {!expanded && status === "ready" ? <><GameSocialBar position="top" />{preGameBanner}</> : null}
+    {!expanded && status === "ready" ? <GameSocialBar position="top" /> : null}
+    {!expanded && status === "ready" ? preGameBanner : null}
     {authenticated && pregame && (!expanded || autoReplay) && status === "ready" ? <div style={autoReplay ? {position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",zIndex:10000,maxWidth:320} : {margin:"0 auto 1rem",maxWidth:320}}>
       <TurnstileScript onReady={() => setPregameReady(true)} onError={() => setOfficialError("verification_unavailable")} />
       <TurnstileWidget siteKey={pregame.siteKey} scriptReady={pregameReady} resetNonce={0} label="Verify before playing Flappy Race" action="midrun_human_check" cdata={pregame.nonce} onTokenChange={onPregameToken} />
