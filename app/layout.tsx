@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   robots: { index: true, follow: true },
   other: {
+    monetag: "bc177f5307787b1bbc6d22ba86f94c07",
     "google-adsense-account": "ca-pub-9717962248903800",
   },
 };
