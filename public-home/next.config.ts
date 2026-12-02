@@ -3,11 +3,6 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   turbopack: { root: process.cwd().replace(/[\\/]public-home$/, "") },
-  async redirects() {
-    return ["/rules", "/faq", "/legal/:path*", "/about", "/contact", "/leaderboard", "/scores", "/profile", "/games", "/games/:path*", "/sign-in", "/sign-in/:path*", "/admin/:path*"].map((source) => ({
-      source, destination: `https://play.racetowin.app${source}`, permanent: false,
-    }));
-  },
   async headers() {
     const adEnabled = process.env.PUBLIC_ADSTERRA_ENABLED === "true";
     const csp = adEnabled
