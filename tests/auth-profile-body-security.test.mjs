@@ -21,6 +21,7 @@ async function loadRoute(path, mocks) {
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiledModule = { exports: {} };
   new Function("exports", "module", "require", "process", output)(compiledModule.exports, compiledModule, (name) => {
+    if (name === "@/lib/supabase/cookie-options") return { authCookieOptions: {}, otpEmailCookie: "rtw_otp_email", otpNextCookie: "rtw_otp_next" };
     if (!(name in mocks)) throw new Error(`Unexpected module: ${name}`);
     return mocks[name];
   }, { env: {} });

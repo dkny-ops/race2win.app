@@ -5,6 +5,7 @@ import { safePostAuthPath } from "@/lib/auth/post-auth-path";
 import { readBoundedJson } from "@/lib/competition/request-body";
 import { verifyAdaptiveTurnstileToken } from "@/lib/security/turnstile";
 import { consumeOtpAbuseLimit } from "@/lib/auth/otp-abuse";
+import { otpEmailCookie, otpNextCookie } from "@/lib/supabase/cookie-options";
 
 const GENERIC_MESSAGE = "If this email can receive a sign-in code, check your inbox shortly.";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -95,8 +96,8 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json({ message: GENERIC_MESSAGE, nextStep: requestAccepted }, { status: 202, headers: { "Cache-Control": "no-store", "X-Request-Id": requestId } });
   if (requestAccepted) {
-    response.cookies.set("rtw_otp_email", email, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/" });
-    response.cookies.set("rtw_otp_next", nextPath, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/" });
+    response.cookies.set(otpEmailCookie, email, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/" });
+    response.cookies.set(otpNextCookie, nextPath, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/" });
   }
   return response;
 }

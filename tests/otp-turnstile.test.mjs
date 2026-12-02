@@ -12,6 +12,7 @@ async function loadRoute(turnstileDecision, signInResult = { error: null }, quot
   const calls = { auth: [], events: [], verified: 0, quota: 0 };
   const compiledModule = { exports: {} };
   new Function("exports", "module", "require", output)(compiledModule.exports, compiledModule, (name) => {
+    if (name === "@/lib/supabase/cookie-options") return { otpEmailCookie: "rtw_otp_email", otpNextCookie: "rtw_otp_next" };
     if (name === "next/server") return { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, cookies: { set() {} } }) } };
     if (name === "@/lib/supabase/server") return { isSupabaseConfigured: () => true, createClient: async () => ({ auth: { signInWithOtp: async (arguments_) => { calls.auth.push(arguments_); return signInResult; } } }) };
     if (name === "@/lib/observability/security-event") return { createSecurityRequestId: () => "server-request-id", logSecurityEvent: (event) => calls.events.push(event) };

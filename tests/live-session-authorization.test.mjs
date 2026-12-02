@@ -12,6 +12,7 @@ function load(authResult) {
   let calls = 0;
   const compiledModule = { exports: {} };
   const mockRequire = (name) => {
+    if (name === "./cookie-options") return { authCookieOptions: {} };
     if (name === "@supabase/ssr") return {
       createServerClient: () => ({ auth: { getUser: async () => { calls += 1; return authResult; } } }),
     };

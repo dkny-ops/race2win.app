@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSecurityRequestId, logSecurityEvent } from "@/lib/observability/security-event";
+import { authCookieOptions } from "@/lib/supabase/cookie-options";
 
 export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== new URL(request.url).origin) {
@@ -14,6 +15,7 @@ export async function POST(request: NextRequest) {
   if (!url || !publishableKey) return response;
 
   const supabase = createServerClient(url, publishableKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll() { return request.cookies.getAll(); },
       setAll(cookiesToSet) {

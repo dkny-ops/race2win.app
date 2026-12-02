@@ -10,6 +10,7 @@ async function compile(path, mocks, env = {}) {
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiled = { exports: {} };
   new Function("exports", "module", "require", "process", output)(compiled.exports, compiled, (name) => {
+    if (name === "@/lib/supabase/cookie-options") return { authCookieOptions: {}, otpEmailCookie: "rtw_otp_email", otpNextCookie: "rtw_otp_next" };
     if (name === "server-only") return {};
     if (name === "node:crypto") return require(name);
     if (name in mocks) return mocks[name];

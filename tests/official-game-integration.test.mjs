@@ -54,7 +54,7 @@ test("anonymous runs stay separate from official sessions and post-OTP redirect 
   assert.match(scene, /!guest \? <MidrunHumanCheck/);
   assert.match(nextPath, /value === ROUTES\.raceToWinGame/);
   assert.match(requestCode, /safePostAuthPath/);
-  assert.match(requestCode, /rtw_otp_next/);
+  assert.match(requestCode, /otpNextCookie/);
   assert.match(verifyCode, /safePostAuthPath/);
   assert.match(verifyCode, /nextPath/);
 });

@@ -4,6 +4,7 @@ import { createSecurityRequestId, logSecurityEvent } from "@/lib/observability/s
 import { safePostAuthPath } from "@/lib/auth/post-auth-path";
 import { readBoundedJson } from "@/lib/competition/request-body";
 import { consumeOtpAbuseLimit } from "@/lib/auth/otp-abuse";
+import { authCookieOptions, otpEmailCookie, otpNextCookie } from "@/lib/supabase/cookie-options";
 
 const OTP_PATTERN = /^\d{6}$/;
 const INVALID_CODE_MESSAGE = "That code is invalid or expired. Request a new code and try again.";
@@ -19,8 +20,8 @@ export async function POST(request: NextRequest) {
     }
   } catch { /* Return the same safe error below. */ }
 
-  const email = request.cookies.get("rtw_otp_email")?.value;
-  const nextPath = safePostAuthPath(request.cookies.get("rtw_otp_next")?.value);
+  const email = request.cookies.get(otpEmailCookie)?.value;
+  const nextPath = safePostAuthPath(request.cookies.get(otpNextCookie)?.value);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!email || !url || !publishableKey || !OTP_PATTERN.test(token)) {
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.json({ nextPath }, { headers: { "Cache-Control": "no-store" } });
   const supabase = createServerClient(url, publishableKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll() { return request.cookies.getAll(); },
       setAll(cookiesToSet) {
@@ -54,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: INVALID_CODE_MESSAGE }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
-  response.cookies.set("rtw_otp_email", "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 0, path: "/" });
-  response.cookies.set("rtw_otp_next", "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 0, path: "/" });
+  response.cookies.set(otpEmailCookie, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 0, path: "/" });
+  response.cookies.set(otpNextCookie, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 0, path: "/" });
   return response;
 }
