@@ -3,6 +3,7 @@ import "./globals.css";
 import { AdsterraSocialBar } from "@/components/marketing/adsterra-social-bar";
 import { AdsterraVerticalPageAds } from "@/components/marketing/adsterra-vertical-home-ads";
 import { AdsterraPublicPageAds } from "@/components/marketing/adsterra-public-page-ads";
+import { MonetagPublicPageAd } from "@/components/marketing/monetag-public-page-ad";
 import { AudioPlayer } from "@/components/layout/site-audio";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         <AdsterraSocialBar position="top" />
         <main id="main-content"><AdsterraVerticalPageAds><AdsterraPublicPageAds position="top" />{children}<AdsterraPublicPageAds position="bottom" /></AdsterraVerticalPageAds></main>
+        <MonetagPublicPageAd />
         <AdsterraSocialBar />
         <SiteFooter />
       </body>
