@@ -10,6 +10,7 @@ const GENERIC_MESSAGE = "If this email can receive a sign-in code, check your in
 export function SignInForm({ nextPath = "/", turnstileSiteKey, adaptiveSiteKey }: Readonly<{ nextPath?: string; turnstileSiteKey?: string; adaptiveSiteKey?: string }>) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [notice, setNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -20,6 +21,7 @@ export function SignInForm({ nextPath = "/", turnstileSiteKey, adaptiveSiteKey }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!accepted) return;
     const normalizedEmail = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(normalizedEmail)) { setNotice("Enter a valid email address."); return; }
     if (!adaptiveSiteKey || !turnstileSiteKey) { setNotice("Verification temporarily unavailable. Try again shortly."); return; }
@@ -30,7 +32,7 @@ export function SignInForm({ nextPath = "/", turnstileSiteKey, adaptiveSiteKey }
     try {
       const response = await fetch("/api/auth/request-code", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: normalizedEmail, next: nextPath, turnstileToken, supabaseCaptchaToken }),
+        body: JSON.stringify({ participationAccepted: accepted, email: normalizedEmail, next: nextPath, turnstileToken, supabaseCaptchaToken }),
       });
       const data: unknown = await response.json();
       const result = typeof data === "object" && data !== null ? data as { message?: unknown; nextStep?: unknown } : null;
@@ -50,14 +52,16 @@ export function SignInForm({ nextPath = "/", turnstileSiteKey, adaptiveSiteKey }
 
   const configured = Boolean(adaptiveSiteKey && turnstileSiteKey);
   return <form className="sign-in-form" onSubmit={handleSubmit} noValidate>
+    <label className="acknowledgement"><input type="checkbox" checked={accepted} onChange={(event) => { setAccepted(event.target.checked); setTurnstileToken(null); setSupabaseCaptchaToken(null); }} /> I agree to the <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and <a href="/rules" target="_blank" rel="noopener noreferrer">tournament rules</a>. Race To Win is supported by advertising. Privacy choices are separate.</label>
+    {!accepted ? <a href="https://www.racetowin.app/leave">DECLINE &amp; EXIT</a> : null}
     <label htmlFor="email">EMAIL ADDRESS</label>
-    <input id="email" name="email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
-    {adaptiveSiteKey && turnstileSiteKey ? <>
+    <input id="email" name="email" type="email" inputMode="email" autoComplete="email" disabled={!accepted} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
+    {!accepted ? null : adaptiveSiteKey && turnstileSiteKey ? <>
       <TurnstileScript onReady={() => setScriptReady(true)} onError={() => { setScriptReady(false); setTurnstileToken(null); setSupabaseCaptchaToken(null); setNotice("Verification could not load. Refresh the page to try again."); }} />
       <TurnstileWidget label="Race To Win adaptive verification" siteKey={adaptiveSiteKey} adaptive scriptReady={scriptReady} resetNonce={turnstileResetNonce} onTokenChange={setTurnstileToken} />
       <TurnstileWidget label="Supabase email verification" siteKey={turnstileSiteKey} scriptReady={scriptReady} resetNonce={turnstileResetNonce} onTokenChange={setSupabaseCaptchaToken} />
     </> : <p role="status">Verification temporarily unavailable. Try again shortly.</p>}
-    <button className="button button--primary" type="submit" disabled={isSubmitting || !configured}>{isSubmitting ? "SENDING..." : "SEND CODE"}</button>
+    <button className="button button--primary" type="submit" disabled={!accepted || isSubmitting || !configured}>{isSubmitting ? "SENDING..." : "SEND CODE"}</button>
     <p className="sign-in-notice" aria-live="polite">{notice}</p>
   </form>;
 }

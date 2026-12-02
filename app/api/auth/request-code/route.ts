@@ -37,6 +37,9 @@ export async function POST(request: Request) {
     // Retains the upstream size limit while allowing two opaque CAPTCHA tokens.
     const body: unknown = await readBoundedJson(request, 8 * 1024);
     if (body === null) throw new Error("Invalid request body");
+    if (typeof body !== "object" || !("participationAccepted" in body) || body.participationAccepted !== true) {
+      return NextResponse.json({ message: "Accept the participation terms before requesting a code.", nextStep: false }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
     const candidate = typeof body === "object" && body !== null && "email" in body ? (body as { email?: unknown }).email : undefined;
     const nextCandidate = typeof body === "object" && body !== null && "next" in body ? (body as { next?: unknown }).next : undefined;
     turnstileToken = typeof body === "object" && body !== null && "turnstileToken" in body ? (body as { turnstileToken?: unknown }).turnstileToken : undefined;

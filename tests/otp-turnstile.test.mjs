@@ -26,7 +26,7 @@ async function loadRoute(turnstileDecision, signInResult = { error: null }, quot
 }
 
 function request(body) {
-  return new Request("https://race2win.test/api/auth/request-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "player@example.test", ...body }) });
+  return new Request("https://race2win.test/api/auth/request-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "player@example.test", participationAccepted: true, ...body }) });
 }
 
 test("a verified Race To Win token requires a distinct token for Supabase Auth", async () => {
@@ -232,4 +232,13 @@ test("legacy midrun and leaderboard still use original credentials and original 
   assert.match(midrun, /size: "invisible", execution: "execute"/);
   assert.doesNotMatch(midrun, /ADAPTIVE|adaptiveSiteKey/);
   assert.match(await read("app/sign-in/sign-in-form.tsx"), /siteKey=\{adaptiveSiteKey\} adaptive/);
+});
+
+test("declining participation prevents verification, quota use and OTP", async () => {
+  const { POST, calls } = await loadRoute({ status: "verified" });
+  const response = await POST(request({ participationAccepted: false, turnstileToken: "app-token", supabaseCaptchaToken: "auth-token" }));
+  assert.equal(response.status, 400);
+  assert.equal(calls.verified, 0);
+  assert.equal(calls.quota, 0);
+  assert.equal(calls.auth.length, 0);
 });
