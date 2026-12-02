@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createSecurityRequestId, logSecurityEvent } from "@/lib/observability/security-event";
 
 export async function POST(request: NextRequest) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) {
+    return NextResponse.json({ message: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const requestId = createSecurityRequestId();
   const response = NextResponse.redirect(new URL("/", request.url), 303);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
