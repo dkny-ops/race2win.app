@@ -1,0 +1,7 @@
+.public-home-ad { display: grid; place-items: center; width: min(100%, 728px); margin: 20px auto; min-height: 90px; }
+.public-home-consent { width: min(100% - 2rem, 950px); margin: 24px auto; padding: 16px; border: 1px solid #4e789f; border-radius: 12px; background: #071626; color: #e8f4ff; }
+.public-home-consent p { line-height: 1.5; margin: 0 0 12px; }
+.public-home-consent a { color: #a9dbff; text-decoration: underline; }
+.public-home-consent form { display: flex; flex-wrap: wrap; gap: 12px; }
+.public-home-consent button { padding: 10px 16px; border: 1px solid #6ab4ed; border-radius: 8px; background: #0756a6; color: #fff; cursor: pointer; }
+@media (max-width: 700px) { .public-home-ad { width: min(100%, 300px); min-height: 250px; } }

@@ -1,4 +1,5 @@
 import "../../app/globals.css";
+import "./public-home.css";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { MobileMenu } from "@/components/layout/mobile-menu";

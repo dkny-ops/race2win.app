@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
@@ -9,7 +9,7 @@ import { GameCardShareButton } from "@/components/game/game-card-share-button";
 import { ROUTES } from "@/lib/routes";
 import { usePlayerLanguage } from "@/lib/i18n/use-player-language";
 
-type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean };
+type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean; adSlot?: ReactNode };
 const copy = {
   en: {
     lede: "A new competitive racing experience is in development. One track. One chance to own the run.",
@@ -45,7 +45,7 @@ const copy = {
   },
 } as const;
 
-export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false }: Props) {
+export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false, adSlot }: Props) {
   const [language, setLanguage] = usePlayerLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const t = copy[language];
@@ -113,6 +113,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, public
           <aside className="home-games-prize" aria-label={language === "es" ? "30 dólares en premios totales: 10 dólares por juego" : "30 dollars in total prizes: 10 dollars per game"}>
             <Image src="/images/racetowin-prize-banner.png.png" alt="Race To Win — $30 total prizes, $10 per game across three games" width={1536} height={512} sizes="(max-width: 760px) calc(100vw - 2rem), 1100px" />
           </aside>
+          {adSlot}
         </div>
       </section>
       <section className="section shell two-column" aria-labelledby="fair-title">
