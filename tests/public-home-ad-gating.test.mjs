@@ -45,3 +45,12 @@ test("US automatic ads respect opt-out, GPC and old session cleanup", async () =
   assert.match(await render({ country: "US" }), /bauval\.org/);
   for (const options of [{ country: "US", consent: "no" }, { country: "US", gpc: "1" }, { country: "US", legacy: true }, { country: "DE" }, { country: "US", enabled: false }]) assert.doesNotMatch(await render(options), /bauval\.org/);
 });
+
+ test("mobile US delivery and unknown-region choice are distinguishable without exposing visitor data", async () => {
+  assert.match(await render({ mobile: true, country: "US" }), /data-ad-status="mobile-enabled"/);
+  const unknown = await render({ mobile: true });
+  assert.match(unknown, /data-ad-status="choice-required"/);
+  assert.match(unknown, /<details[^>]* open=""/);
+  assert.doesNotMatch(unknown, /bauval\.org/);
+  assert.match(await render({ mobile: true, country: "US", gpc: "1" }), /data-ad-status="privacy-opt-out"/);
+});
