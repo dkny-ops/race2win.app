@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 if(process.env.VERCEL_ENV!=="production")throw new Error("Principal Vercel production verification only");
-const base="https://www.racetowin.app";
+const base="https://play.racetowin.app";
 async function get(path){return fetch(base+path,{signal:AbortSignal.timeout(15000),redirect:"manual",cache:"no-store"});}
 async function post(path,origin=base){return fetch(base+path,{method:"POST",signal:AbortSignal.timeout(15000),redirect:"manual",headers:{origin,"content-type":"application/json"},body:"{}"});}
 test("live public Flappy status is bounded, game-isolated, and never enables automatic payments; RTW remains available",async()=>{
