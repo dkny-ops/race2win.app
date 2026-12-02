@@ -51,6 +51,7 @@ test("US automatic ads respect opt-out, GPC and old session cleanup", async () =
   const unknown = await render({ mobile: true });
   assert.match(unknown, /data-ad-status="choice-required"/);
   assert.match(unknown, /<details[^>]* open=""/);
+  assert.ok(unknown.indexOf("Privacy &amp; Ad Choices") < unknown.indexOf("<main"), "required choice is visible before the page content");
   assert.doesNotMatch(unknown, /bauval\.org/);
   assert.match(await render({ mobile: true, country: "US", gpc: "1" }), /data-ad-status="privacy-opt-out"/);
 });
