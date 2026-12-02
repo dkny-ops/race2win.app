@@ -25,7 +25,7 @@ export function AdsterraSocialBar({ position = "bottom" }: { position?: "top" | 
         title="Social Bar advertisement"
         scrolling="no"
         src="https://ads.racetowin.app/social-bar/"
-        referrerPolicy="no-referrer"
+        referrerPolicy={path === "/" ? "strict-origin" : "no-referrer"}
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         style={{display:"block",width:"100%",height:top?100:300,border:0,overflow:"hidden"}}
       />
