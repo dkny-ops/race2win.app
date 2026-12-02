@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 const MONETAG_PATHS = new Set([
   "/",
   "/leaderboard",
-  "/scores",
   "/games/jumping-race/scores",
 ]);
 
