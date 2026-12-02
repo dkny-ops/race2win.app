@@ -9,7 +9,7 @@ import { GameCardShareButton } from "@/components/game/game-card-share-button";
 import { ROUTES } from "@/lib/routes";
 import { usePlayerLanguage } from "@/lib/i18n/use-player-language";
 
-type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string };
+type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean };
 const copy = {
   en: {
     lede: "A new competitive racing experience is in development. One track. One chance to own the run.",
@@ -45,7 +45,7 @@ const copy = {
   },
 } as const;
 
-export function LocalizedHome({ username, authenticated, owner, playHref }: Props) {
+export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false }: Props) {
   const [language, setLanguage] = usePlayerLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const t = copy[language];
@@ -92,7 +92,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref }: Prop
               <h2 id="flappy-title" style={{ minHeight: "1.1em" }}><Image src="/images/flappy-race-wordmark-v4.webp" alt="Flappy Race" width={960} height={178} unoptimized style={{ position: "absolute", insetInlineStart: 0, top: "50%", transform: "translateY(-50%)", width: "min(82%, 320px)", height: "auto" }} /></h2>
               
               <div className="home-game-actions">
-                <Link href="/games/flappy-race" className="button button--primary home-game-play-link">{language === "es" ? "JUGAR" : "PLAY"}</Link>
+                <Link href={publicHome ? "https://play.racetowin.app/games/flappy-race" : "/games/flappy-race"} className="button button--primary home-game-play-link">{language === "es" ? "JUGAR" : "PLAY"}</Link>
                 {owner ? <ButtonLink href="/admin/prize-review/flappy-race" variant="secondary">ADMIN</ButtonLink> : null}
               </div>
               <GameCardShareButton game="flappy-race" />
@@ -103,7 +103,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref }: Prop
                 <div className="home-game-art home-game-art--jumping" aria-hidden="true" />
                 <h2 id="jumping-title" style={{position:"relative",margin:0}}><Image src="/images/Jump.PNG" alt="Jumping Race" width={1536} height={512} unoptimized style={{width:"100%",height:"auto",display:"block",objectFit:"contain"}} /></h2>
                 <div className="home-game-actions">
-                  <Link href="/games/jumping-race" className="button button--primary home-game-play-link">{language==="es"?"JUGAR":"PLAY"}</Link>
+                  <Link href={publicHome ? "https://play.racetowin.app/games/jumping-race" : "/games/jumping-race"} className="button button--primary home-game-play-link">{language==="es"?"JUGAR":"PLAY"}</Link>
                   {owner ? <ButtonLink href="/admin/prize-review/jumping-race" variant="secondary">ADMIN</ButtonLink> : null}
                 </div>
                 <GameCardShareButton game="jumping-race" />
