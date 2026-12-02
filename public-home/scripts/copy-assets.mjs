@@ -7,3 +7,4 @@ await mkdir(destination, { recursive: true });
 for (const directory of ["images", "icons"]) {
   await cp(`${root}/${directory}`, `${destination}/${directory}`, { recursive: true });
 }
+await cp(`${root}/Music 1.mp3`, `${destination}/Music 1.mp3`);
