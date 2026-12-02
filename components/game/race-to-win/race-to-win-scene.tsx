@@ -1,5 +1,4 @@
 "use client";
-import { GameSocialBar } from "@/components/marketing/game-social-bar";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { GAMEPLAY_VERSION, RaceToWinAudio, RaceToWinSimulation, TRACK_SEED, type DisplayMetrics, type LaneInputEvent } from "@/lib/game/race-to-win";
@@ -344,7 +343,7 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => { const start = touchStartRef.current; touchStartRef.current = null; if (!start || start.pointerId !== event.pointerId || event.pointerType !== "touch") return; const horizontal = event.clientX - start.x; const vertical = event.clientY - start.y; if (Math.abs(horizontal) >= 38 && Math.abs(horizontal) > Math.abs(vertical)) requestLaneChange(horizontal < 0 ? -1 : 1); };
   const officialFinalMetrics = officialOutcome ? { score: officialOutcome.score, elapsedSeconds: officialOutcome.elapsedMs / 1_000, distanceMeters: officialOutcome.distanceMillimeters / 1_000 } : null;
 
-  return <>{screenState === "ready" ? <GameSocialBar position="top" /> : null}<div className={`rtw-stage rtw-stage--${screenState}`} ref={stageRef} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { touchStartRef.current = null; }}>
+  return <div className={`rtw-stage rtw-stage--${screenState}`} ref={stageRef} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { touchStartRef.current = null; }}>
     <AudioPlayer channel="race" playing={["starting","countdown","running"].includes(screenState)} showControls={screenState === "ready"} />
     <canvas key={canvasGeneration} className="rtw-canvas" ref={canvasRef} aria-label="Race To Win driving scene" /><div className="rtw-vignette" aria-hidden="true" />
     {screenState === "ready" ? <div className="rtw-ready-artwork" aria-hidden="true" /> : null}
@@ -358,5 +357,5 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
     {screenState === "finalize-failed" ? <div className="rtw-overlay rtw-overlay--game-over" role="status"><p className="rtw-kicker">RUN NOT VALIDATED</p><h3>GAME OVER</h3><p>{runNotice}</p><button type="button" className="rtw-action rtw-action--primary" onClick={returnToStartScreen}>RETURN TO START</button></div> : null}
     {screenState === "loading" ? <div className="rtw-loading" role="status">LOADING TRACK…</div> : null}
     {screenState === "unavailable" ? <div className="rtw-overlay rtw-overlay--unavailable" role="status"><h3>TRACK UNAVAILABLE</h3><p>The browser lost its 3D graphics context. Close other heavy tabs, then retry. If this continues, restart Safari.</p><button type="button" className="rtw-action rtw-action--primary" onClick={() => { setStartupError(null); setState("loading"); setCanvasGeneration((value) => value + 1); }}>RETRY 3D TRACK</button><p style={{ overflowWrap: "anywhere", fontSize: "0.8rem", marginTop: "1rem", userSelect: "text" }}>{startupError ?? "No diagnostic available"}</p></div> : null}
-  </div>{screenState === "ready" ? <GameSocialBar position="bottom" /> : screenState === "crashed" || screenState === "finalize-failed" ? <GameSocialBar position="over" /> : null}</>;
+  </div>;
 }

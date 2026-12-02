@@ -828,13 +828,6 @@ body:has(.rtw-game-page .rtw-stage--running) .site-footer{display:none}
 .home-game-tile--flappy .home-game-actions .button{border-color:#74ffa7;background:linear-gradient(180deg,#096e45,#052a23);box-shadow:0 0 15px #20e47c65}
 .home-games-prize{width:min(950px,100%);margin-top:20px}
 .home-games-prize img{border:1px solid #ffce58;border-radius:20px;box-shadow:0 0 20px #f6b3276b}
-.home-adsterra-ads{width:min(950px,100%);margin:20px auto 0;display:grid;justify-items:center;gap:18px}
-.home-adsterra-ads iframe{border:0;overflow:hidden;background:transparent}
-.home-adsterra-ads__display--desktop{width:728px;max-width:100%;height:90px}
-.home-adsterra-ads__display--mobile{display:none}
-@media(max-width:700px){.home-adsterra-ads{margin-top:16px;gap:16px}.home-adsterra-ads__display--desktop{display:none}.home-adsterra-ads__display--mobile{display:block;width:300px;max-width:100%;height:250px}}
-.adsterra-game-banners{display:grid;width:100%;margin:20px auto 0;place-items:center;line-height:0}.adsterra-game-banners iframe{display:block;max-width:100%;border:0;overflow:hidden;background:transparent}.adsterra-game-banners--home{margin-top:18px}.rtw-game-ad{display:none;margin:8px auto 18px}.rtw-game-page:has(.rtw-stage--ready)>.rtw-game-ad{display:grid}.flappy-game-ad,.jumping-game-ad{margin:0 auto 18px}@media(max-width:700px){.adsterra-game-banners{margin-top:14px}.adsterra-game-banners--home{margin-top:14px}.flappy-game-ad,.jumping-game-ad{margin-bottom:14px}}
-.home-adsterra-vertical-ads{display:grid;grid-template-columns:160px 160px;justify-content:center;align-items:start;gap:28px;width:100%;margin:26px auto 0;line-height:0}.home-adsterra-vertical-ads iframe{display:block;border:0;overflow:hidden;background:transparent}@media(max-width:1000px){.home-adsterra-vertical-ads{display:none}}
 @media(max-width:700px){.home-games-hero{padding-top:125px}.home-games-content{width:calc(100% - 2rem)}.home-games-brand-title{font-size:clamp(2.15rem,9vw,3.6rem);margin-bottom:24px}.home-game-tile{min-height:260px;padding:22px}.home-game-tile h1,.home-game-tile h2{font-size:clamp(1.7rem,7vw,2.4rem)}.home-game-art{background-position:65% bottom}}
 @media(prefers-reduced-transparency:reduce){.home-game-tile{background:#07172a}.home-game-tile--flappy{background:#09231f}}
 
@@ -2576,60 +2569,6 @@ body:has(main:is(.rtw-game-page, .flappy-game-page, .jumping-race-page))
   .jumping-scores-page .jumping-scores-table > .scores-table__header {
     letter-spacing: .04em;
     font-size: .62rem;
-  }
-}
-
-/* Race To Win: the ad is a normal row after the game, navigation and instructions.
-   The ready-state flex layout gives the logo/game explicit orders, so an unordered
-   ad would otherwise jump above the logo on mobile. */
-.rtw-game-page:has(.rtw-stage--ready) > .home-adsterra-ads {
-  order: 5 !important;
-  position: relative;
-  z-index: 1;
-  flex: 0 0 auto;
-  align-self: center;
-  clear: both;
-  margin: 16px auto 28px;
-}
-
-/* Keep the legacy display banner below the Race To Win game card.
-   Mobile ready-screen navigation intentionally overlaps the card by 126px;
-   reserve that space before the following ad instead of covering the game. */
-@media (max-width:720px) {
-  .rtw-game-page:has(.rtw-stage--ready) > .home-adsterra-ads {
-    margin-top: 150px;
-    position: relative;
-    z-index: 1;
-  }
-}
-
-/* Keep new public-page ad slots below the absolute site-brand/navigation header. */
-#main-content:has(> .adsterra-public-page-ads--top) { padding-top: 130px; }
-#main-content > .adsterra-public-page-ads--top { margin-top: 0; }
-#main-content > .adsterra-public-page-ads--bottom { margin-bottom: 24px; }
-@media (max-width: 700px) {
-  #main-content:has(> .adsterra-public-page-ads--top) { padding-top: 185px; }
-}
-
-/* Desktop secondary pages: dedicated side rails, never over the content. */
-.public-vertical-ad-layout{display:grid;grid-template-columns:160px minmax(0,1fr) 160px;gap:20px;align-items:start;max-width:1440px;margin:0 auto}
-.public-vertical-ad-layout__side{padding-top:185px;display:flex;justify-content:center;min-width:0}
-.public-vertical-ad-layout__side iframe{display:block;width:160px;border:0;background:transparent;overflow:hidden;flex:none}
-.public-vertical-ad-layout__content{min-width:0;padding-top:130px}
-.public-vertical-ad-layout__content .shell,.public-vertical-ad-layout__content .narrow{max-width:100%}
-@media(max-width:1000px){.public-vertical-ad-layout{display:block}.public-vertical-ad-layout__side{display:none}}
-
-/* Rules: never divide the narrowed central rail into three unreadable columns. */
-@media (min-width: 1001px) {
-  .public-vertical-ad-layout__content .rule-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .public-vertical-ad-layout__content .rule-grid article {
-    min-width: 0;
-    padding: clamp(1.2rem, 2vw, 2rem);
-  }
-  .public-vertical-ad-layout__content .rule-grid article h2 {
-    margin-top: 0;
   }
 }
 

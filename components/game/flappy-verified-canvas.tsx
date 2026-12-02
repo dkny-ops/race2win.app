@@ -1,5 +1,4 @@
 "use client";
-import { GameSocialBar } from "@/components/marketing/game-social-bar";
 import { TurnstileScript, TurnstileWidget } from "@/app/sign-in/turnstile-widget";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -61,7 +60,7 @@ function prepareBirdWingFrames(source: HTMLCanvasElement): HTMLCanvasElement[] {
 }
 
 type Status = "ready" | "starting" | "running" | "validating" | "over" | "rejected";
-export function FlappyVerifiedCanvas({ language, authenticated, scoreControls, preGameBanner, onGameActiveChange }: { language: "en" | "es"; authenticated: boolean; scoreControls?: ReactNode; preGameBanner?: ReactNode; onGameActiveChange?: (active: boolean) => void }) {
+export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }: { language: "en" | "es"; authenticated: boolean; scoreControls?: ReactNode }) {
   const es = language === "es";
   const [diagnostics] = useState(() => new FlappyPerformanceDiagnostics(flappyDiagnosticsEnabled()));
   const recordDiagnostic = useCallback((kind: "checkpoint" | "turnstile", durationMs?: number) => {
@@ -253,10 +252,6 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls, p
   const recovery = seconds === null ? "…" : `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const fail = useCallback(() => { running.current = false; if (mounted.current) { setResult(null); setStatus("rejected"); } }, []);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; running.current = false; }; }, [authenticated]);
-  useEffect(() => {
-    onGameActiveChange?.(expanded);
-    return () => onGameActiveChange?.(false);
-  }, [expanded, onGameActiveChange]);
   useEffect(() => {
     const diagnostic = diagnostics;
     if (!diagnostic.enabled) return;
@@ -514,8 +509,6 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls, p
   const terminal = status === "over" || status === "rejected";
   return <div style={{textAlign:"center"}}>
     {FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE && !expanded ? <p role="status">TEMPORARY PRACTICE MODE · Scores are not recorded</p> : null}
-    {!expanded && status === "ready" ? <GameSocialBar position="top" /> : null}
-    {!expanded && status === "ready" ? preGameBanner : null}
     {authenticated && pregame && (!expanded || autoReplay) && status === "ready" ? <div style={autoReplay ? {position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",zIndex:10000,maxWidth:320} : {margin:"0 auto 1rem",maxWidth:320}}>
       <TurnstileScript onReady={() => setPregameReady(true)} onError={() => setOfficialError("verification_unavailable")} />
       <TurnstileWidget siteKey={pregame.siteKey} scriptReady={pregameReady} resetNonce={0} label="Verify before playing Flappy Race" action="midrun_human_check" cdata={pregame.nonce} onTokenChange={onPregameToken} />
@@ -532,7 +525,6 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls, p
         <p role="status" style={{fontSize:"clamp(1.5rem, 7vw, 2.5rem)",fontWeight:900,margin:0}}>SCORE: {result?.score ?? score}</p>
         {finalProof ? <div style={{minHeight:1}} aria-label="Final human verification"><TurnstileScript onReady={() => setPregameReady(true)} onError={() => { setFinalProof(null); setOfficialError("verification_unavailable"); fail(); }} /><TurnstileWidget siteKey={finalProof.siteKey} scriptReady={pregameReady} resetNonce={0} label="Final Flappy Race verification" action="midrun_human_check" cdata={finalProof.nonce} onTokenChange={onFinalProofToken} /></div> : null}
         {status === "rejected" ? <p role="status">{officialError ? errorMessage(officialError) : (es ? "El servidor no aceptó esta puntuación. No se guardó ni cuenta para Scores." : "The server did not accept this score. It was not saved and does not count in Scores.")}</p> : null}
-        {terminal ? <GameSocialBar position="over" /> : null}
         {terminal ? <button className="button button--primary" type="button" onClick={() => { if (busy.current || running.current) return; setOfficialError(null); setCountdown(null); setAutoReplay(true); setStatus("ready"); if (authenticated) { setPregame(null); setPregameToken(null); setPregameReset(n => n + 1); void refreshAvailability(); } }}>PLAY AGAIN</button> : null}
       </div> : null}
     </div>
@@ -542,7 +534,6 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls, p
       {!expanded ? <div className="rtw-game-local-share"><ShareGameButton game="flappy-race" /></div> : null}
       <Link className="rtw-game-how-to-play-link rtw-game-how-to-play-link--flappy flappy-inline-help" href="/games/flappy-race/how-to-play"><span aria-hidden="true">ⓘ</span> HOW TO PLAY</Link>
     </div>
-    {!expanded && status === "ready" ? <GameSocialBar position="bottom" /> : null}
     <p>{es ? "Toca o pulsa ESPACIO para volar. Evita los obstáculos." : "Tap or press SPACE to fly. Dodge the obstacles."}</p>
     {FLAPPY_COMPETITION_ENABLED && !authenticated && !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE ? <p><Link className="button" href="/sign-in?next=%2Fgames%2Fflappy-race">{es ? "COMPETIR · INICIAR SESIÓN" : "COMPETE · SIGN IN"}</Link></p> : null}
     {authenticated && !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE ? <div style={{margin:"1rem auto",maxWidth:360}}>
