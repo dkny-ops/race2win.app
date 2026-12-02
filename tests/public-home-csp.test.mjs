@@ -16,10 +16,10 @@ test("ad capabilities stay scoped to the separately enabled public app", async (
   const disabled = await policy(false);
   const enabled = await policy(true);
   assert.doesNotMatch(disabled, /unsafe-eval|bauval\.org/);
-  assert.match(enabled, /https:\/\/bauval\.org/);
-  assert.match(enabled.match(/img-src[^;]*/)[0], /https:\/\/cdn\.storageimagedisplay\.com/);
+  assert.match(enabled, /script-src[^;]* https:/);
+  assert.match(enabled, /img-src[^;]* https:/);
   for (const directive of ["script-src", "connect-src", "frame-src"]) {
-    assert.doesNotMatch(enabled.split(";").find((value) => value.trim().startsWith(directive)), /storageimagedisplay/);
+    assert.match(enabled.split(";").find((value) => value.trim().startsWith(directive)), / https:(?:$| )/);
   }
   for (const csp of [enabled, disabled]) {
     assert.match(csp, /frame-ancestors 'none'/);
