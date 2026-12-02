@@ -6,11 +6,11 @@ import ts from "typescript";
 test("public host removes only legacy authentication cookies without deleting unrelated preferences", () => {
   const source = readFileSync(new URL("../public-home/proxy.ts", import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
+  const compiled = { exports: {} };
   const responses = [];
   const next = { NextResponse: { next: () => { const value = { headers: new Headers() }; responses.push(value); return value; } } };
-  new Function("module", "exports", "require", code)(module, module.exports, () => next);
-  module.exports.proxy({ headers: new Headers({ cookie: "sb-project-auth-token.0=private; sb-project-auth-token-code-verifier=secret; __Host-rtw-auth=private; language=es" }) });
+  new Function("module", "exports", "require", code)(compiled, compiled.exports, () => next);
+  compiled.exports.proxy({ headers: new Headers({ cookie: "sb-project-auth-token.0=private; sb-project-auth-token-code-verifier=secret; __Host-rtw-auth=private; language=es" }) });
   const cookies = responses[0].headers.getSetCookie();
   assert.equal(cookies.length, 5);
   assert.ok(cookies.every((value) => value.includes("Max-Age=0") && !value.includes("language")));

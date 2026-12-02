@@ -6,13 +6,13 @@ import ts from "typescript";
 function loadProxy() {
   const source = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  const module = { exports: {} };
+  const compiled = { exports: {} };
   const mocks = {
     "next/server": { NextResponse: { json: (_body, init) => ({ status: init.status }), next: () => ({ status: 200 }) } },
     "@supabase/ssr": { createServerClient: () => assert.fail("rejected request reached authentication") },
   };
-  new Function("module", "exports", "require", "process", code)(module, module.exports, (name) => mocks[name], { env: {} });
-  return module.exports.proxy;
+  new Function("module", "exports", "require", "process", code)(compiled, compiled.exports, (name) => mocks[name], { env: {} });
+  return compiled.exports.proxy;
 }
 
 test("sibling, missing and hostile Origins cannot mutate protected APIs", async () => {

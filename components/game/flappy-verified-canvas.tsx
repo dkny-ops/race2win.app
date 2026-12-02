@@ -530,7 +530,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     </div>
     {!expanded && status === "ready" ? <div className="flappy-top-results">{scoreControls}</div> : null}
     <div className="flappy-start-actions">
-      <Link href="/" className="button button--secondary">← BACK TO HOME</Link>
+      <Link href="https://www.racetowin.app/" className="button button--secondary">← BACK TO HOME</Link>
       {!expanded ? <div className="rtw-game-local-share"><ShareGameButton game="flappy-race" /></div> : null}
       <Link className="rtw-game-how-to-play-link rtw-game-how-to-play-link--flappy flappy-inline-help" href="/games/flappy-race/how-to-play"><span aria-hidden="true">ⓘ</span> HOW TO PLAY</Link>
     </div>
