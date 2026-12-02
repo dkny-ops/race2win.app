@@ -20,7 +20,7 @@ export function TermsConsentForm() {
  return <div className="sign-in-panel" style={{maxWidth:"min(100%,760px)"}}>
   <p className="eyebrow">RACE TO WIN · PLAYER AGREEMENT</p>
   <h1>TERMS & CONDITIONS</h1>
-  <p className="page-lede">Read the terms before participating in official tournaments. Acceptance is optional; without it, you cannot start official tournament runs.</p>
+  <p className="page-lede">Read the terms before participating in official tournaments. Acceptance is optional; without it, you cannot start official tournament runs. Race To Win is supported by advertising on its public Home. Advertising privacy choices are separate from tournament eligibility.</p>
   <iframe title="Complete Race To Win Terms of Use" src="/legal/terms" style={{width:"100%",height:"min(48vh,520px)",border:"1px solid rgba(255,255,255,.25)",borderRadius:"12px",background:"#101014"}} />
   <p>Read the entire agreement above or <Link href="/legal/terms" target="_blank" rel="noopener noreferrer">open the full Terms of Use in a new tab</Link>.</p>
   <label className="acknowledgement" style={{display:"flex",gap:".75rem",alignItems:"center",marginTop:"1rem"}}><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>I have read and agree to the complete Terms of Use and tournament verification rules.</span></label>

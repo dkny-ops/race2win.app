@@ -7,7 +7,7 @@ import ts from "typescript";
 const require = createRequire(import.meta.url);
 const { renderToStaticMarkup } = require("react-dom/server");
 const React = require("react");
-async function render({ enabled = true, consent, legacy = false, mobile = false } = {}) {
+async function render({ enabled = true, consent, legacy = false, mobile = false, country = "", gpc = "" } = {}) {
   const source = readFileSync(new URL("../public-home/app/page.tsx", import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const compiled = { exports: {} };
@@ -15,7 +15,7 @@ async function render({ enabled = true, consent, legacy = false, mobile = false 
     "@/components/marketing/localized-home": { LocalizedHome: ({ adSlot }) => React.createElement("main", null, adSlot) },
     "next/headers": {
       cookies: async () => ({ get: () => consent ? { value: consent } : undefined, getAll: () => legacy ? [{ name: "sb-project-auth-token.0" }] : [] }),
-      headers: async () => new Headers({ "user-agent": mobile ? "iPhone Mobile" : "Desktop" }),
+      headers: async () => new Headers({ "user-agent": mobile ? "iPhone Mobile" : "Desktop", "x-vercel-ip-country": country, "sec-gpc": gpc }),
     },
   };
   new Function("module", "exports", "require", "process", code)(compiled, compiled.exports, (name) => mocks[name] ?? require(name), { env: { PUBLIC_ADSTERRA_ENABLED: enabled ? "true" : "false" } });
@@ -39,4 +39,9 @@ test("an opted-in visitor receives exactly one device banner and Social Bar", as
     assert.match(html, /ccdda1c9edab615458fc5b1cc4ddadc7/);
     assert.doesNotMatch(html, /<iframe/i);
   }
+});
+
+test("US automatic ads respect opt-out, GPC and old session cleanup", async () => {
+  assert.match(await render({ country: "US" }), /bauval\.org/);
+  for (const options of [{ country: "US", consent: "no" }, { country: "US", gpc: "1" }, { country: "US", legacy: true }, { country: "DE" }, { country: "US", enabled: false }]) assert.doesNotMatch(await render(options), /bauval\.org/);
 });
