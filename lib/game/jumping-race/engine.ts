@@ -4,6 +4,7 @@ export const PLAYER_HEIGHT = 44;
 export const STEP = 1 / 120;
 export const PLATFORM_LIFETIME = 1.2;
 export const TILE_SIZE = 36;
+export const FAST_PLATFORM_SCALE = 0.84;
 const FULL_PLATFORM_WIDTH = 4 * TILE_SIZE;
 const PLATFORM_WIDTH_STEP_SECONDS = 60;
 const MIN_PLATFORM_BLOCKS = 1;
@@ -41,8 +42,9 @@ export type JumpingRaceState = {
   telemetry: { jumps: number; doubleJumps: number; directionChanges: number; previousDirection: -1 | 0 | 1; platformsRemoved: number };
 };
 
-function platform(x: number, y: number, w: number, color: string): Platform {
-  return { x, y, w, color, scored: false };
+function platform(x: number, y: number, w: number, color: string, fastPreview = false): Platform {
+  const width = fastPreview ? w * FAST_PLATFORM_SCALE : w;
+  return { x: x + (w - width) / 2, y, w: width, color, scored: false };
 }
 
 function courseRandom(state: JumpingRaceState): number {
@@ -68,10 +70,10 @@ function fillCourse(state: JumpingRaceState) {
     const nextFloor = summit + FULL_PLATFORM_WIDTH + (state.fast ? 310 : 450);
     const width = platformWidth(state.time);
     state.platforms.push(
-      platform(firstLedge, 380 + vertical, width, colors[1]),
-      platform(firstLedge - FULL_PLATFORM_WIDTH - 18, 225 + vertical, width, colors[2]),
-      platform(summit, 150 + vertical, width, colors[3]),
-      platform(nextFloor, FLOOR, width, colors[0]),
+      platform(firstLedge, 380 + vertical, width, colors[1], Boolean(state.fast)),
+      platform(firstLedge - FULL_PLATFORM_WIDTH - 18, 225 + vertical, width, colors[2], Boolean(state.fast)),
+      platform(summit, 150 + vertical, width, colors[3], Boolean(state.fast)),
+      platform(nextFloor, FLOOR, width, colors[0], Boolean(state.fast)),
     );
     state.courseEnd = nextFloor + FULL_PLATFORM_WIDTH;
   }
@@ -82,7 +84,7 @@ export function freshJumpingRace(seed = 0, fastPreview = false): JumpingRaceStat
   const state: JumpingRaceState = {
     player: { x: 110, y: FLOOR - PLAYER_HEIGHT, vy: 0, jumps: 0 },
     fast: fastPreview ? { grounded: true, coyote: INPUT_GRACE_STEPS, buffer: 0, jumpedAt: -Infinity, landedAt: -Infinity } : null,
-    platforms: [platform(0, FLOOR, FULL_PLATFORM_WIDTH, colors[0])],
+    platforms: [platform(0, FLOOR, FULL_PLATFORM_WIDTH, colors[0], fastPreview)],
     camera: 0,
     speed: 0,
     score: 0,

@@ -59,7 +59,7 @@ test("Jumping Race ships four transparent platform variants and maps each physic
   assert.match(component, /platform-2\.png/);
   assert.match(component, /platform-3\.png/);
   assert.match(component, /platform-4\.png/);
-  assert.match(component, /const spaces = Math\.max\(1, Math\.min\(4, Math\.round\(width \/ TILE_SIZE\)\)\)/);
+  assert.match(component, /const spaces = Math\.max\(1, Math\.min\(4, Math\.round\(originalWidth \/ TILE_SIZE\)\)\)/);
   assert.match(component, /const height = width \* \(image\.naturalHeight \/ image\.naturalWidth\)/);
 });
 

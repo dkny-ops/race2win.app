@@ -112,7 +112,7 @@ test("fast practice uses the two requested impulses and stronger falling gravity
 test("fast practice allows a grace jump after leaving a ledge and buffers a jump before landing", () => {
   const coyote = engine.freshJumpingRace(0, true);
   coyote.started = true;
-  coyote.player.x = 138;
+  coyote.player.x = coyote.platforms[0].x + coyote.platforms[0].w - 6;
   engine.stepJumpingRace(coyote, 1, false);
   assert.equal(coyote.fast.grounded, false);
   for (let step = 0; step < 11; step++) engine.stepJumpingRace(coyote, 1, false);
@@ -126,4 +126,16 @@ test("fast practice allows a grace jump after leaving a ledge and buffers a jump
   assert.equal(buffered.fast.grounded, true);
   engine.stepJumpingRace(buffered, 0, false);
   assert.equal(buffered.player.vy, -880);
+});
+
+test("narrower preview ledges retain their centers and use their visible widths for landing", () => {
+  const official = engine.freshJumpingRace(0);
+  const preview = engine.freshJumpingRace(0, true);
+  for (const index of [0, 1, 2, 3]) {
+    const prior = official.platforms[index];
+    const current = preview.platforms[index];
+    assert.equal(current.x + current.w / 2, prior.x + prior.w / 2);
+    assert.equal(current.y, prior.y);
+    assert.equal(current.w, prior.w * engine.FAST_PLATFORM_SCALE);
+  }
 });

@@ -1,7 +1,7 @@
 import { PLAYER_HEIGHT, type JumpingRaceState } from "./engine";
 
 const TILE = 128;
-const DISPLAY = 94;
+const DISPLAY = 94 * 1.8;
 type TrailPoint = { x: number; y: number; time: number };
 type RunnerEffects = { facing: -1 | 1; trail: TrailPoint[]; lastSample: number; lastLanding: number; landing: TrailPoint | null };
 const effects = new WeakMap<JumpingRaceState, RunnerEffects>();
@@ -50,7 +50,7 @@ export function drawFastRunner(ctx: CanvasRenderingContext2D, state: JumpingRace
       visual.landing = { x: state.player.x + 17, y: feet, time: fast.landedAt };
     }
     if (state.time - visual.lastSample >= 0.025) {
-      if (airborne || direction !== 0) visual.trail.push({ x: state.player.x + 17, y: feet - 30, time: state.time });
+      if (airborne || direction !== 0) visual.trail.push({ x: state.player.x + 17, y: feet - DISPLAY * 0.32, time: state.time });
       visual.lastSample = state.time;
     }
     while (visual.trail.length && state.time - visual.trail[0]!.time > 0.24) visual.trail.shift();

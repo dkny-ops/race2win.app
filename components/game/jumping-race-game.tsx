@@ -12,6 +12,7 @@ import {
   HEIGHT as H,
   STEP,
   TILE_SIZE,
+  FAST_PLATFORM_SCALE,
   type JumpingRaceState,
 } from "@/lib/game/jumping-race/engine";
 import { drawFastLandingShake, drawFastRunner, loadFastRunner } from "@/lib/game/jumping-race/fast-runner";
@@ -247,8 +248,9 @@ function drawSceneryBackground(ctx: CanvasRenderingContext2D, state: JumpingRace
  for(let i=0;i<9;i++){const x=((i*247-state.camera*.23)%(W+320)+W+320)%(W+320)-120;const y=300+(i%3)*44;ctx.fillStyle="#413c8a";ctx.beginPath();ctx.ellipse(x,y,180,80,0,0,Math.PI*2);ctx.fill()}
 }
 
-function drawPlatformSprite(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, color: string) {
- const spaces = Math.max(1, Math.min(4, Math.round(width / TILE_SIZE))) as 1 | 2 | 3 | 4;
+function drawPlatformSprite(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, color: string, fastPreview: boolean) {
+ const originalWidth = fastPreview ? width / FAST_PLATFORM_SCALE : width;
+ const spaces = Math.max(1, Math.min(4, Math.round(originalWidth / TILE_SIZE))) as 1 | 2 | 3 | 4;
  const image = scenerySprites[`platform${spaces}`];
  if (image) {
   // The trimmed PNG begins on its visible upper surface. It is rendered at
@@ -269,7 +271,7 @@ function draw(ctx:CanvasRenderingContext2D,s:JumpingRaceState,reducedMotion: boo
  ctx.save();
  drawFastLandingShake(ctx, s, reducedMotion);
  for(const p of s.platforms){const x=p.x-s.camera;if(x>W+50||x+p.w< -50)continue;
-  drawPlatformSprite(ctx, x, p.y, p.w, p.color);
+  drawPlatformSprite(ctx, x, p.y, p.w, p.color, Boolean(s.fast));
  }
  const px=s.player.x-s.camera,py=s.player.y;
  if(!drawFastRunner(ctx,s,px,py,reducedMotion) && !drawRunnerSprite(ctx,s,px,py)) drawRunnerFallback(ctx,px,py);
