@@ -9,7 +9,7 @@ import { GameCardShareButton } from "@/components/game/game-card-share-button";
 import { ROUTES } from "@/lib/routes";
 import { usePlayerLanguage } from "@/lib/i18n/use-player-language";
 
-type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean; adSlot?: ReactNode };
+type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean; topAdSlot?: ReactNode; adSlot?: ReactNode };
 const copy = {
   en: {
     lede: "A new competitive racing experience is in development. One track. One chance to own the run.",
@@ -45,7 +45,7 @@ const copy = {
   },
 } as const;
 
-export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false, adSlot }: Props) {
+export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false, topAdSlot, adSlot }: Props) {
   const [language, setLanguage] = usePlayerLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const t = copy[language];
@@ -71,6 +71,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, public
             </details>
           </aside>
           {username ? <Link className="home-player-banner" href={ROUTES.profile} aria-label={`${t.profile}: ${username}`}>{username}</Link> : null}
+          {topAdSlot}
           <div className="home-games-grid">
             <div className="home-game-entry">
             <article className="home-game-tile home-game-tile--race">
