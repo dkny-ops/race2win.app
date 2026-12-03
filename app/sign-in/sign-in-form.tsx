@@ -52,7 +52,7 @@ export function SignInForm({ nextPath = "/", turnstileSiteKey, adaptiveSiteKey }
 
   const configured = Boolean(adaptiveSiteKey && turnstileSiteKey);
   return <form className="sign-in-form" onSubmit={handleSubmit} noValidate>
-    <label className="acknowledgement"><input type="checkbox" checked={accepted} onChange={(event) => { setAccepted(event.target.checked); setTurnstileToken(null); setSupabaseCaptchaToken(null); }} /><span>I agree to the <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and <a href="/rules" target="_blank" rel="noopener noreferrer">tournament rules</a>. Race To Win is supported by advertising. Privacy choices are separate.</span></label>
+    <label className="acknowledgement"><input type="checkbox" checked={accepted} onChange={(event) => { setAccepted(event.target.checked); setTurnstileToken(null); setSupabaseCaptchaToken(null); }} /><span>I agree to the <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and <a href="/rules" target="_blank" rel="noopener noreferrer">tournament rules</a>. I acknowledge that participation is supported by Adsterra advertising and agree to the display of advertisements. I have access to Adsterra’s <a href="https://adsterra.com/" target="_blank" rel="noopener noreferrer">terms and privacy information</a>. Privacy choices remain separate.</span></label>
     {!accepted ? <a className="sign-in-decline" href="https://www.racetowin.app/leave">DECLINE &amp; EXIT</a> : null}
     <label htmlFor="email">EMAIL ADDRESS</label>
     <input id="email" name="email" type="email" inputMode="email" autoComplete="email" disabled={!accepted} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
