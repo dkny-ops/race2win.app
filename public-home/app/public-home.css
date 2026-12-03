@@ -10,3 +10,10 @@
 .public-home-consent form { display: flex; flex-wrap: wrap; gap: 12px; }
 .public-home-consent button { padding: 10px 16px; border: 1px solid #6ab4ed; border-radius: 8px; background: #0756a6; color: #fff; cursor: pointer; }
 @media (max-width: 700px) { .public-home-ad { width: min(100%, 300px); min-height: 250px; } }
+
+/* Reserve room for the provider's top Social Bar without touching its markup or motion. */
+@media (max-width: 700px) {
+  body:has([data-ad-status="mobile-enabled"]) { --public-social-clearance: 110px; }
+  body:has([data-ad-status="mobile-enabled"]) > #main-content { padding-top: var(--public-social-clearance); }
+  body:has([data-ad-status="mobile-enabled"]) > .site-header { top: var(--public-social-clearance); }
+}
