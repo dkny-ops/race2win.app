@@ -1,7 +1,9 @@
 import { PLAYER_HEIGHT, type JumpingRaceState } from "./engine";
 
 const TILE = 128;
-const DISPLAY = 94 * 1.8;
+const DISPLAY = 94 * 1.1;
+const TRAIL_LIFETIME = 0.2;
+const LANDING_FLASH = 0.1;
 type TrailPoint = { x: number; y: number; time: number };
 type RunnerEffects = { facing: -1 | 1; trail: TrailPoint[]; lastSample: number; lastLanding: number; landing: TrailPoint | null };
 const effects = new WeakMap<JumpingRaceState, RunnerEffects>();
@@ -16,15 +18,6 @@ export function loadFastRunner(): Promise<void> {
     image.src = "/images/jumping-race/fast-runner.webp";
   });
   return pending;
-}
-
-export function drawFastLandingShake(ctx: CanvasRenderingContext2D, state: JumpingRaceState, reduced: boolean): void {
-  if (!state.fast || reduced) return;
-  const age = state.time - state.fast.landedAt;
-  if (age < 0.13) {
-    const decay = 1 - age / 0.13;
-    ctx.translate(Math.sin(age * 175) * 2.4 * decay, Math.cos(age * 154) * 1.6 * decay);
-  }
 }
 
 export function drawFastRunner(ctx: CanvasRenderingContext2D, state: JumpingRaceState, x: number, y: number, reduced: boolean): boolean {
@@ -49,40 +42,41 @@ export function drawFastRunner(ctx: CanvasRenderingContext2D, state: JumpingRace
       visual.lastLanding = fast.landedAt;
       visual.landing = { x: state.player.x + 17, y: feet, time: fast.landedAt };
     }
-    if (state.time - visual.lastSample >= 0.025) {
-      if (airborne || direction !== 0) visual.trail.push({ x: state.player.x + 17, y: feet - DISPLAY * 0.32, time: state.time });
+    if (airborne && state.time - visual.lastSample >= 0.055) {
+      visual.trail.push({ x: state.player.x + 17, y: feet - DISPLAY * 0.19, time: state.time });
+      if (visual.trail.length > 3) visual.trail.shift();
       visual.lastSample = state.time;
     }
-    while (visual.trail.length && state.time - visual.trail[0]!.time > 0.24) visual.trail.shift();
+    if (!airborne) visual.trail.length = 0;
+    while (visual.trail.length && state.time - visual.trail[0]!.time >= TRAIL_LIFETIME) visual.trail.shift();
     for (const point of visual.trail) {
       const age = state.time - point.time;
-      const alpha = Math.max(0, 1 - age / 0.24);
-      const behind = point.x - state.camera - visual.facing * (12 + age * 78);
-      ctx.fillStyle = "rgba(6,123,255," + alpha * (airborne ? 0.23 : 0.12) + ")";
-      ctx.beginPath();
-      ctx.ellipse(behind, point.y, 12 + age * 24, 9 + age * 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "rgba(21,218,255," + alpha * (airborne ? 0.74 : 0.48) + ")";
-      ctx.fillRect(behind - 5, point.y + Math.sin(point.time * 61) * 8, 11 + age * 25, 1.6);
-      ctx.fillRect(behind - visual.facing * 13, point.y + Math.cos(point.time * 42) * 14, 2.2, 2.2);
+      const alpha = 0.30 * (1 - age / TRAIL_LIFETIME);
+      const behind = point.x - state.camera - visual.facing * (15 + age * 33);
+      ctx.save();
+      ctx.shadowColor = "#0088ff";
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = "rgba(20,190,255," + alpha + ")";
+      ctx.fillRect(behind - 4, point.y, 8, 1.3);
+      ctx.shadowBlur = 0;
+      ctx.fillRect(behind - visual.facing * 7, point.y + Math.sin(point.time * 52) * 4, 1.4, 1.4);
+      ctx.restore();
     }
-    if (visual.landing && landingAge < 0.34) {
-      const flashX = visual.landing.x - state.camera;
-      const flashY = visual.landing.y;
-      const alpha = 1 - landingAge / 0.34;
-      ctx.fillStyle = "rgba(23,195,255," + alpha * 0.75 + ")";
+    if (airborne) {
+      const glowX = center - visual.facing * 14;
+      const glowY = feet - DISPLAY * 0.25;
+      const glow = ctx.createRadialGradient(glowX, glowY, 1, glowX, glowY, 16);
+      glow.addColorStop(0, "rgba(0,135,255,0.19)");
+      glow.addColorStop(1, "rgba(0,135,255,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(glowX - 16, glowY - 16, 32, 32);
+    }
+    if (visual.landing && landingAge < LANDING_FLASH) {
+      const alpha = 0.42 * (1 - landingAge / LANDING_FLASH);
+      ctx.fillStyle = "rgba(25,201,255," + alpha + ")";
       ctx.beginPath();
-      ctx.ellipse(flashX, flashY, 12 + landingAge * 67, 2 + 2 * alpha, 0, 0, Math.PI * 2);
+      ctx.ellipse(visual.landing.x - state.camera, visual.landing.y, 8 + landingAge * 42, 1.4, 0, 0, Math.PI * 2);
       ctx.fill();
-      for (let i = 0; i < 9; i++) {
-        const speed = 35 + (i % 5) * 16;
-        const dustX = flashX + (i % 2 ? -1 : 1) * (4 + landingAge * speed);
-        const dustY = flashY - Math.max(0, landingAge * (34 + i * 6) - landingAge * landingAge * 155);
-        ctx.fillStyle = "rgba(20,139,255," + alpha * 0.56 + ")";
-        ctx.beginPath();
-        ctx.arc(dustX, dustY, 1.6 + 5 * landingAge, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
   }
 
@@ -94,8 +88,6 @@ export function drawFastRunner(ctx: CanvasRenderingContext2D, state: JumpingRace
   ctx.save();
   ctx.translate(center, feet);
   ctx.scale(visual.facing * (1 + impact * 0.20 - lift * 0.10), 1 - impact * 0.17 + lift * 0.19);
-  ctx.shadowColor = airborne ? "#06a8ff" : "#0073ea";
-  ctx.shadowBlur = airborne ? 17 : 8;
   ctx.drawImage(atlas, (pose % 4) * TILE, Math.floor(pose / 4) * TILE, TILE, TILE, -DISPLAY / 2, -DISPLAY, DISPLAY, DISPLAY);
   ctx.restore();
   return true;

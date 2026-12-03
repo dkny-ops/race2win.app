@@ -10,8 +10,8 @@ const PLATFORM_WIDTH_STEP_SECONDS = 60;
 const MIN_PLATFORM_BLOCKS = 1;
 const FLOOR = 460;
 const GRAVITY = 1650;
-const FAST_GRAVITY = 2400;
-const FAST_FALL_MULTIPLIER = 1.8;
+const FAST_GRAVITY = 2800;
+const FAST_FALL_MULTIPLIER = 2.0;
 const INPUT_GRACE_STEPS = Math.round(0.1 / STEP);
 const MOVE_SPEED = 380;
 const colors = ["#21cafa", "#ae4bff", "#ff55c5", "#ffd344"];
@@ -140,7 +140,7 @@ export function stepJumpingRace(state: JumpingRaceState, direction: -1 | 0 | 1, 
   if (fast && jump) fast.buffer = INPUT_GRACE_STEPS;
   if (fast && !fast.grounded && fast.coyote === 0 && player.jumps === 0) player.jumps = 1;
   if ((fast ? fast.buffer > 0 : jump) && player.jumps < 2) {
-    player.vy = fast ? (player.jumps === 0 ? -900 : -750) : (player.jumps === 0 ? -530 : -690);
+    player.vy = fast ? (player.jumps === 0 ? -900 : -640) : (player.jumps === 0 ? -530 : -690);
     player.jumps++;
     if (fast) {
       fast.buffer = 0;

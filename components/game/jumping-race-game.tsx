@@ -15,7 +15,7 @@ import {
   FAST_PLATFORM_SCALE,
   type JumpingRaceState,
 } from "@/lib/game/jumping-race/engine";
-import { drawFastLandingShake, drawFastRunner, loadFastRunner } from "@/lib/game/jumping-race/fast-runner";
+import { drawFastRunner, loadFastRunner } from "@/lib/game/jumping-race/fast-runner";
 
 
 const RUNNER_FRAME_PATHS = [
@@ -268,14 +268,11 @@ function drawPlatformSprite(ctx: CanvasRenderingContext2D, x: number, y: number,
 function draw(ctx:CanvasRenderingContext2D,s:JumpingRaceState,reducedMotion: boolean){
  const {width:w,height:h}=ctx.canvas;ctx.clearRect(0,0,w,h);
  drawSceneryBackground(ctx, s);
- ctx.save();
- drawFastLandingShake(ctx, s, reducedMotion);
  for(const p of s.platforms){const x=p.x-s.camera;if(x>W+50||x+p.w< -50)continue;
   drawPlatformSprite(ctx, x, p.y, p.w, p.color, Boolean(s.fast));
  }
  const px=s.player.x-s.camera,py=s.player.y;
  if(!drawFastRunner(ctx,s,px,py,reducedMotion) && !drawRunnerSprite(ctx,s,px,py)) drawRunnerFallback(ctx,px,py);
- ctx.restore();
  ctx.fillStyle="#fff";ctx.font="bold 24px system-ui";ctx.fillText("JUMPING RACE",24,40);
  ctx.font="bold 20px system-ui";ctx.fillText("SCORE "+s.score,24,73);ctx.fillText("SPEED "+Math.round(s.speed),W-170,40);
  ctx.font="16px system-ui";ctx.fillText("DOUBLE JUMP: "+(2-s.player.jumps),W-188,72);

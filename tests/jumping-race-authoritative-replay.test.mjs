@@ -100,13 +100,13 @@ test("fast practice uses the two requested impulses and stronger falling gravity
   const state = engine.freshJumpingRace(0, true);
   state.started = true;
   engine.stepJumpingRace(state, 0, true);
-  assert.equal(state.player.vy, -900 + 2400 * engine.STEP);
+  assert.equal(state.player.vy, -900 + 2800 * engine.STEP);
   engine.stepJumpingRace(state, 0, true);
-  assert.equal(state.player.vy, -750 + 2400 * engine.STEP);
+  assert.equal(state.player.vy, -640 + 2800 * engine.STEP);
   assert.equal(state.telemetry.doubleJumps, 1);
   state.player.vy = 50;
   engine.stepJumpingRace(state, 0, false);
-  assert.equal(state.player.vy, 50 + 2400 * 1.8 * engine.STEP);
+  assert.equal(state.player.vy, 50 + 2800 * 2.0 * engine.STEP);
 });
 
 test("fast practice allows a grace jump after leaving a ledge and buffers a jump before landing", () => {
@@ -117,7 +117,7 @@ test("fast practice allows a grace jump after leaving a ledge and buffers a jump
   assert.equal(coyote.fast.grounded, false);
   for (let step = 0; step < 11; step++) engine.stepJumpingRace(coyote, 1, false);
   engine.stepJumpingRace(coyote, 1, true);
-  assert.equal(coyote.player.vy, -880);
+  assert.equal(coyote.player.vy, -900 + 2800 * engine.STEP);
   const buffered = engine.freshJumpingRace(0, true);
   buffered.started = true;
   buffered.fast.grounded = false;
@@ -125,7 +125,7 @@ test("fast practice allows a grace jump after leaving a ledge and buffers a jump
   engine.stepJumpingRace(buffered, 0, true);
   assert.equal(buffered.fast.grounded, true);
   engine.stepJumpingRace(buffered, 0, false);
-  assert.equal(buffered.player.vy, -880);
+  assert.equal(buffered.player.vy, -900 + 2800 * engine.STEP);
 });
 
 test("narrower preview ledges retain their centers and use their visible widths for landing", () => {
