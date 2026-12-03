@@ -22,3 +22,5 @@
 
 .public-home-small-ad { display: grid; place-items: center; width: min(100%, 468px); min-height: 60px; margin: 20px auto; overflow: hidden; }
 @media (max-width: 700px) { .public-home-small-ad { width: min(100vw, 320px); min-height: 50px; position: relative; left: 50%; transform: translateX(-50%); margin-inline: 0; } }
+
+body:has(.experiment-shell) > .site-header {position:relative;inset:auto;} body:has(.experiment-shell) > #main-content {padding-top:0;} .experiment-shell nav {display:flex;flex-wrap:wrap;gap:8px;} .experiment-shell iframe {display:block;background:#101b2a;}

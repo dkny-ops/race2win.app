@@ -2632,3 +2632,5 @@ body:has(.sign-in-page) .site-header{position:relative;inset:auto;background:#06
 body:has(.sign-in-page) .site-header .mobile-header-sign-in,body:has(.sign-in-page) .site-header .header-actions a[href="/sign-in"]{display:none}
 body:has(.sign-in-page) .sign-in-page{min-height:0;padding-top:2rem;padding-bottom:2rem}
 @media(max-width:600px){body:has(.sign-in-page) .sign-in-page{padding-top:1.5rem;padding-bottom:1.5rem}}
+
+body:has(.experiment-game) > .site-header, body:has(.experiment-game) > footer {display:none;} body:has(.experiment-game) > #main-content {padding:0;margin:0;} .experiment-game {width:100%;min-height:100dvh;}
