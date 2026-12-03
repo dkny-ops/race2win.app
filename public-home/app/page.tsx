@@ -14,7 +14,7 @@ export default async function PublicHome() {
   const requestHeaders = await headers();
   const consent = cookieStore.get("__Host-rtw-ad-consent")?.value;
   const oldSessionPresent = cookieStore.getAll().some(({ name }) => oldAuthCookie.test(name));
-  const automatic = requestHeaders.get("x-vercel-ip-country") === "US" && requestHeaders.get("sec-gpc") !== "1";
+  const automatic = requestHeaders.get("sec-gpc") !== "1";
   const showAds = enabled && !oldSessionPresent && requestHeaders.get("sec-gpc") !== "1" && (consent === "yes" || (automatic && consent !== "no"));
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(requestHeaders.get("user-agent") ?? "");
   const needsChoice = enabled && !automatic && !consent && requestHeaders.get("sec-gpc") !== "1";
