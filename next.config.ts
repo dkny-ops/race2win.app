@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
     if (!preview) return [{ source: "/(.*)", headers: securityHeaders }];
     return [{ source: "/((?!experiment/practice/(?:race-to-win|flappy-race|jumping-race)$).*)", headers: securityHeaders }, {
       source: "/experiment/practice/:game(race-to-win|flappy-race|jumping-race)",
-      headers: securityHeaders.filter(h => h.key !== "X-Frame-Options").map(h => h.key === "Content-Security-Policy" ? {...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors " + parent) + "; sandbox allow-scripts allow-same-origin"} : h)
+      headers: securityHeaders.filter(h => h.key !== "X-Frame-Options").map(h => h.key === "Content-Security-Policy" ? {...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors " + parent).replace("connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com", "connect-src 'self'").replace("frame-src https://challenges.cloudflare.com", "frame-src 'none'") + "; sandbox allow-scripts allow-same-origin"} : h)
     }];
   },
 };

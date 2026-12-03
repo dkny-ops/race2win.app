@@ -31,3 +31,14 @@ test("advertising parent permits framing only the exact experimental game origin
     assert.doesNotMatch(csp, /frame-src https:;/);
   }
 });
+
+test("practice frame cannot contact Supabase or embed external frames", async () => {
+  const { default: config } = load("../next.config.ts", { VERCEL_ENV: "preview", RTW_EXPERIMENT_PARENT_ORIGIN: "https://shell.vercel.app" });
+  const rules = await config.headers();
+  const frame = rules.find(({ source }) => source.includes(":game"));
+  const csp = frame.headers.find(({ key }) => key === "Content-Security-Policy").value;
+  assert.match(csp, /connect-src 'self';/);
+  assert.match(csp, /frame-src 'none';/);
+  assert.doesNotMatch(csp, /supabase\.co/);
+  assert.ok(!frame.headers.some(({ key }) => key === "X-Frame-Options"));
+});
