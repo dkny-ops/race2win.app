@@ -7,7 +7,7 @@ export const metadata = { title: "Jumping Race", robots: { index: false, follow:
 
 export default function JumpingRacePage() {
   return <main className="jumping-race-page page-section shell" style={{ minHeight: "70vh", textAlign: "center" }}>
-    <JumpingRaceGame />
+    <JumpingRaceGame fastPreview={process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development"} />
     <AdsterraHomeAds />
     <div style={{ marginTop: 20 }}><Link className="button button--secondary" href="/">← BACK TO HOME</Link></div>
   </main>;

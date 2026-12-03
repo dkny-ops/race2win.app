@@ -9,6 +9,9 @@ const PLATFORM_WIDTH_STEP_SECONDS = 60;
 const MIN_PLATFORM_BLOCKS = 1;
 const FLOOR = 460;
 const GRAVITY = 1650;
+const FAST_GRAVITY = 2400;
+const FAST_FALL_MULTIPLIER = 1.8;
+const INPUT_GRACE_STEPS = Math.round(0.1 / STEP);
 const MOVE_SPEED = 380;
 const colors = ["#21cafa", "#ae4bff", "#ff55c5", "#ffd344"];
 
@@ -22,6 +25,7 @@ type Platform = {
 
 export type JumpingRaceState = {
   player: { x: number; y: number; vy: number; jumps: number };
+  fast: { grounded: boolean; coyote: number; buffer: number; jumpedAt: number; landedAt: number } | null;
   platforms: Platform[];
   camera: number;
   speed: number;
@@ -61,7 +65,7 @@ function fillCourse(state: JumpingRaceState) {
     const vertical = (((courseRandom(state) >>> 8) % 3) - 1) * 10;
     const firstLedge = state.courseEnd + 190 + lateral;
     const summit = firstLedge + FULL_PLATFORM_WIDTH + 5;
-    const nextFloor = summit + FULL_PLATFORM_WIDTH + 450;
+    const nextFloor = summit + FULL_PLATFORM_WIDTH + (state.fast ? 310 : 450);
     const width = platformWidth(state.time);
     state.platforms.push(
       platform(firstLedge, 380 + vertical, width, colors[1]),
@@ -73,10 +77,11 @@ function fillCourse(state: JumpingRaceState) {
   }
 }
 
-export function freshJumpingRace(seed = 0): JumpingRaceState {
+export function freshJumpingRace(seed = 0, fastPreview = false): JumpingRaceState {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error("Invalid course seed");
   const state: JumpingRaceState = {
     player: { x: 110, y: FLOOR - PLAYER_HEIGHT, vy: 0, jumps: 0 },
+    fast: fastPreview ? { grounded: true, coyote: INPUT_GRACE_STEPS, buffer: 0, jumpedAt: -Infinity, landedAt: -Infinity } : null,
     platforms: [platform(0, FLOOR, FULL_PLATFORM_WIDTH, colors[0])],
     camera: 0,
     speed: 0,
@@ -128,12 +133,23 @@ export function stepJumpingRace(state: JumpingRaceState, direction: -1 | 0 | 1, 
   state.speed = cameraTravel / STEP;
   state.camera += cameraTravel;
   const player = state.player;
-  if (jump && player.jumps < 2) {
-    player.vy = player.jumps === 0 ? -530 : -690;
+  const fast = state.fast;
+  const wasGrounded = fast?.grounded;
+  if (fast && jump) fast.buffer = INPUT_GRACE_STEPS;
+  if (fast && !fast.grounded && fast.coyote === 0 && player.jumps === 0) player.jumps = 1;
+  if ((fast ? fast.buffer > 0 : jump) && player.jumps < 2) {
+    player.vy = fast ? (player.jumps === 0 ? -900 : -750) : (player.jumps === 0 ? -530 : -690);
     player.jumps++;
+    if (fast) {
+      fast.buffer = 0;
+      fast.coyote = 0;
+      fast.grounded = false;
+      fast.jumpedAt = state.time;
+    }
     state.telemetry.jumps++;
     if (player.jumps === 2) state.telemetry.doubleJumps++;
   }
+  if (fast) fast.grounded = false;
 
   const oldBottom = player.y + PLAYER_HEIGHT;
   const oldX = player.x;
@@ -142,7 +158,7 @@ export function stepJumpingRace(state: JumpingRaceState, direction: -1 | 0 | 1, 
     player.x + direction * MOVE_SPEED * STEP,
     state.camera + WIDTH - 40,
   ));
-  player.vy += GRAVITY * STEP;
+  player.vy += (fast ? FAST_GRAVITY * (player.vy >= 0 ? FAST_FALL_MULTIPLIER : 1) : GRAVITY) * STEP;
   player.y += player.vy * STEP;
   const newBottom = player.y + PLAYER_HEIGHT;
   if (player.vy > 0 && newBottom > oldBottom) {
@@ -150,7 +166,7 @@ export function stepJumpingRace(state: JumpingRaceState, direction: -1 | 0 | 1, 
     for (const [index, ledge] of state.platforms.entries()) {
       if (oldBottom > ledge.y + 1e-6 || newBottom < ledge.y) continue;
       const fraction = Math.max(0, (ledge.y - oldBottom) / (newBottom - oldBottom));
-      const crossingX = oldX + (player.x - oldX) * fraction;
+      const crossingX = fast && wasGrounded ? player.x : oldX + (player.x - oldX) * fraction;
       if (crossingX + 29 <= ledge.x || crossingX + 5 >= ledge.x + ledge.w) continue;
       if (landingIndex === -1 || ledge.y < state.platforms[landingIndex].y) landingIndex = index;
     }
@@ -161,6 +177,11 @@ export function stepJumpingRace(state: JumpingRaceState, direction: -1 | 0 | 1, 
         landing.scored = true;
         state.score++;
       }
+      if (fast) {
+        fast.grounded = true;
+        fast.coyote = INPUT_GRACE_STEPS;
+        if (!wasGrounded) fast.landedAt = state.time;
+      }
       player.vy = 0;
       player.jumps = 0;
       state.furthestLanding = Math.max(state.furthestLanding, landingIndex);
@@ -168,7 +189,12 @@ export function stepJumpingRace(state: JumpingRaceState, direction: -1 | 0 | 1, 
     }
   }
 
+  if (fast) {
+    if (!fast.grounded && !wasGrounded) fast.coyote = Math.max(0, fast.coyote - 1);
+    if (!fast.grounded && !wasGrounded) fast.buffer = Math.max(0, fast.buffer - 1);
+    else if (fast.grounded && wasGrounded) fast.buffer = 0;
+  }
+
   state.over = player.y > HEIGHT + 130;
   fillCourse(state);
 }
-

@@ -14,6 +14,7 @@ import {
   TILE_SIZE,
   type JumpingRaceState,
 } from "@/lib/game/jumping-race/engine";
+import { drawFastLandingShake, drawFastRunner, loadFastRunner } from "@/lib/game/jumping-race/fast-runner";
 
 
 const RUNNER_FRAME_PATHS = [
@@ -262,20 +263,23 @@ function drawPlatformSprite(ctx: CanvasRenderingContext2D, x: number, y: number,
  ctx.fillStyle=color;ctx.globalAlpha=.5;for(let k=TILE_SIZE;k<width;k+=TILE_SIZE)ctx.fillRect(x+k,y+8,3,24);ctx.globalAlpha=1;
 }
 
-function draw(ctx:CanvasRenderingContext2D,s:JumpingRaceState){
+function draw(ctx:CanvasRenderingContext2D,s:JumpingRaceState,reducedMotion: boolean){
  const {width:w,height:h}=ctx.canvas;ctx.clearRect(0,0,w,h);
  drawSceneryBackground(ctx, s);
+ ctx.save();
+ drawFastLandingShake(ctx, s, reducedMotion);
  for(const p of s.platforms){const x=p.x-s.camera;if(x>W+50||x+p.w< -50)continue;
   drawPlatformSprite(ctx, x, p.y, p.w, p.color);
  }
  const px=s.player.x-s.camera,py=s.player.y;
- if(!drawRunnerSprite(ctx,s,px,py)) drawRunnerFallback(ctx,px,py);
+ if(!drawFastRunner(ctx,s,px,py,reducedMotion) && !drawRunnerSprite(ctx,s,px,py)) drawRunnerFallback(ctx,px,py);
+ ctx.restore();
  ctx.fillStyle="#fff";ctx.font="bold 24px system-ui";ctx.fillText("JUMPING RACE",24,40);
  ctx.font="bold 20px system-ui";ctx.fillText("SCORE "+s.score,24,73);ctx.fillText("SPEED "+Math.round(s.speed),W-170,40);
  ctx.font="16px system-ui";ctx.fillText("DOUBLE JUMP: "+(2-s.player.jumps),W-188,72);
  if(!s.started||s.over){ctx.fillStyle="rgba(7,10,35,.75)";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold 52px system-ui";ctx.fillText(s.over?"GAME OVER":"JUMPING RACE",W/2,210);ctx.font="23px system-ui";ctx.fillText(s.over?"SCORE: "+s.score:"MOVE FORWARD, BACKWARD AND DOUBLE JUMP",W/2,265);ctx.fillText(s.over?"Press PLAY AGAIN":"Press PLAY to start",W/2,308);ctx.textAlign="start"}
 }
-export function JumpingRaceGame() {
+export function JumpingRaceGame({ fastPreview = false }: { fastPreview?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<JumpingRaceState | null>(null);
   const jumpQueued = useRef(false);
@@ -298,13 +302,14 @@ export function JumpingRaceGame() {
 
   useEffect(() => {
     let active = true;
-    void preloadRunnerSprites().then(
+    const load = fastPreview ? loadFastRunner() : preloadRunnerSprites();
+    void load.then(
       () => { if (active) setRunnerAssetState("ready"); },
       () => { if (active) setRunnerAssetState("fallback"); },
     );
     void preloadScenerySprites().catch(() => undefined);
     return () => { active = false; };
-  }, []);
+  }, [fastPreview]);
 
   const clearCountdownTimers = useCallback(() => {
     for (const timer of countdownTimers.current) window.clearTimeout(timer);
@@ -462,7 +467,8 @@ export function JumpingRaceGame() {
     if (musicIsAllowed()) void soundtrack.play().catch(() => undefined);
     official.current = null;
     let courseSeed = 0;
-    try {
+    if (fastPreview) setOfficialNotice("Preview practice · Scores are not submitted");
+    else try {
       const response = await fetch("/api/jumping-race/start", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId: crypto.randomUUID() }),
@@ -481,7 +487,7 @@ export function JumpingRaceGame() {
         setOfficialNotice(result.message ? "Practice mode · " + result.message : "Practice mode");
       }
     } catch { setOfficialNotice("Practice mode · Official server unavailable"); }
-    game.current = freshJumpingRace(courseSeed);
+    game.current = freshJumpingRace(courseSeed, fastPreview);
     releaseControls();
     setScore(0);
     setStarting(false);
@@ -501,7 +507,7 @@ export function JumpingRaceGame() {
         countdownTimers.current = [];
       }, 3000),
     ];
-  }, [clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman]);
+  }, [clearCountdownTimers, fastPreview, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -532,10 +538,11 @@ export function JumpingRaceGame() {
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
-    game.current ??= freshJumpingRace();
+    game.current ??= freshJumpingRace(0, fastPreview);
     let id = 0;
     let previous: number | undefined;
     let accumulated = 0;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const tick = (now: number) => {
       const state = game.current!;
       const elapsed = previous === undefined ? 0 : Math.min(.05, (now - previous) / 1000);
@@ -585,12 +592,12 @@ export function JumpingRaceGame() {
       } else {
         accumulated = 0;
       }
-      draw(ctx, state);
+      draw(ctx, state, motionPreference.matches);
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [releaseControls, flush, finishOfficial]);
+  }, [fastPreview, releaseControls, flush, finishOfficial]);
 
   function startGesture(event: PointerEvent<HTMLElement>) {
     if (status !== "playing" || event.button !== 0) return;
@@ -626,6 +633,7 @@ export function JumpingRaceGame() {
         <>
           <div style={{ margin: "1rem 0", display: "flex", justifyContent: "center", gap: ".75rem", flexWrap: "wrap" }}><button type="button" className="button button--primary" onClick={() => void start()} disabled={starting || runnerAssetState === "loading"}>{runnerAssetState === "loading" ? "LOADING RUNNER..." : starting ? "CONNECTING..." : status === "over" ? "PLAY AGAIN" : "PLAY"}</button><Link className="button button--secondary" href="/games/jumping-race/scores#leaderboard">LEADERBOARD</Link></div>
           {runnerAssetState === "fallback" ? <p role="alert" data-testid="jumping-race-runner-fallback">Developer diagnostic: approved runner sprites did not load; using the visual fallback.</p> : null}
+          {fastPreview ? <p>Preview practice · Scores are not submitted</p> : null}
           <p>Score: {score} · PC: Use ← / → to move and SPACE to jump · Mobile: Drag on the left half to move and tap the right half to jump. Tap again in midair to double jump.</p>
         </>
       )}
