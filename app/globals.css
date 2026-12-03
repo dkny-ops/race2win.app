@@ -2626,3 +2626,9 @@ body:has(.home-games-hero) .home-launch-notice{position:relative;z-index:1}
 .sign-in-decline{font-size:.78rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px;justify-self:start}
 .sign-in-notice:empty{display:none}
 @media(max-width:600px){.sign-in-page{min-height:0;padding:2rem .875rem 2rem}.sign-in-panel{padding:1.25rem;border-radius:12px}.sign-in-panel h1{font-size:clamp(2rem,9vw,2.75rem);margin-bottom:.75rem}.sign-in-panel .page-lede{font-size:.95rem;line-height:1.5}.sign-in-form{margin-top:1.25rem;gap:.8rem}.sign-in-form input:not([type=checkbox]){font-size:16px;min-height:48px}.sign-in-form .button{min-width:0;min-height:46px;padding:.75rem 1rem}.sign-in-footnote{margin:1rem 0 0;line-height:1.5}}
+
+/* Sign-in header stays in normal flow, never overlays the form. */
+body:has(.sign-in-page) .site-header{position:relative;inset:auto;background:#06111f}
+body:has(.sign-in-page) .site-header .mobile-header-sign-in,body:has(.sign-in-page) .site-header .header-actions a[href="/sign-in"]{display:none}
+body:has(.sign-in-page) .sign-in-page{min-height:0;padding-top:2rem;padding-bottom:2rem}
+@media(max-width:600px){body:has(.sign-in-page) .sign-in-page{padding-top:1.5rem;padding-bottom:1.5rem}}
