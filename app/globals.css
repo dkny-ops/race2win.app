@@ -2634,3 +2634,7 @@ body:has(.sign-in-page) .sign-in-page{min-height:0;padding-top:2rem;padding-bott
 @media(max-width:600px){body:has(.sign-in-page) .sign-in-page{padding-top:1.5rem;padding-bottom:1.5rem}}
 
 body:has(.experiment-game) > .site-header, body:has(.experiment-game) > footer {display:none;} body:has(.experiment-game) > #main-content {padding:0;margin:0;} .experiment-game {width:100%;min-height:100dvh;}
+body:has(.experiment-game) > .site-header,
+body:has(.experiment-game) > footer,
+body:has(.experiment-game) > .skip-link { display: none !important; }
+body:has(.experiment-game) > #main-content { padding: 0; margin: 0; width: 100%; max-width: none; }

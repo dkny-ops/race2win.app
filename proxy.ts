@@ -9,8 +9,10 @@ export async function proxy(request: NextRequest) {
   const pathname = new URL(request.url).pathname;
   // Experimental game preview must never reach authenticated APIs or refresh sessions.
   if (process.env.VERCEL_ENV === "preview" && process.env.RTW_EXPERIMENT_PARENT_ORIGIN) {
-    if (pathname.startsWith("/api/") || !["GET", "HEAD"].includes(request.method)) return new NextResponse(null, {status: 403});
-    if (pathname.startsWith("/experiment/practice/")) return NextResponse.next();
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) return new NextResponse(null, {status: 503});
+    if (!["GET", "HEAD"].includes(request.method)) return new NextResponse(null, {status: 403});
+    if (/^\/experiment\/practice\/(race-to-win|flappy-race|jumping-race)$/.test(pathname) || /^\/(?:Race1\.mp3|Flappy10\.mp3|Music%201\.mp3|audio\/jumping-race-race\.mp3)$/.test(pathname)) return NextResponse.next();
+    return new NextResponse(null, {status: 404});
   }
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     if (request.headers.get("origin") !== new URL(request.url).origin) {
