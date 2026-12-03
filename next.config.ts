@@ -15,7 +15,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    const parent = process.env.RTW_EXPERIMENT_PARENT_ORIGIN;
+    const preview = process.env.VERCEL_ENV === "preview" && parent && /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(parent);
+    if (!preview) return [{ source: "/(.*)", headers: securityHeaders }];
+    return [{ source: "/((?!experiment/practice/(?:race-to-win|flappy-race|jumping-race)$).*)", headers: securityHeaders }, {
+      source: "/experiment/practice/:game(race-to-win|flappy-race|jumping-race)",
+      headers: securityHeaders.filter(h => h.key !== "X-Frame-Options").map(h => h.key === "Content-Security-Policy" ? {...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors " + parent) + "; sandbox allow-scripts allow-same-origin"} : h)
+    }];
   },
 };
 

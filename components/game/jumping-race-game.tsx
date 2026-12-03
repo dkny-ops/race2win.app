@@ -274,7 +274,7 @@ function draw(ctx:CanvasRenderingContext2D,s:JumpingRaceState){
  ctx.font="16px system-ui";ctx.fillText("DOUBLE JUMP: "+(2-s.player.jumps),W-188,72);
  // The full-screen React overlay owns Game Over; the ready canvas stays clean.
 }
-export function JumpingRaceGame() {
+export function JumpingRaceGame({ practiceOnly = false }: { practiceOnly?: boolean } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<JumpingRaceState | null>(null);
   const jumpQueued = useRef(false);
@@ -499,7 +499,7 @@ export function JumpingRaceGame() {
     if (musicIsAllowed()) void soundtrack.play().catch(() => undefined);
     official.current = null;
     let courseSeed = 0;
-    try {
+    if (!practiceOnly) try {
       const response = await fetch("/api/jumping-race/start", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId: crypto.randomUUID() }),
@@ -543,7 +543,7 @@ export function JumpingRaceGame() {
         countdownTimers.current = [];
       }, 3000),
     ];
-  }, [clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman]);
+  }, [clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman, practiceOnly]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {

@@ -7,6 +7,11 @@ export async function proxy(request: NextRequest) {
   // authenticated mutations on behalf of a player. Enforce this before
   // refreshing or reading authentication cookies.
   const pathname = new URL(request.url).pathname;
+  // Experimental game preview must never reach authenticated APIs or refresh sessions.
+  if (process.env.VERCEL_ENV === "preview" && process.env.RTW_EXPERIMENT_PARENT_ORIGIN) {
+    if (pathname.startsWith("/api/") || !["GET", "HEAD"].includes(request.method)) return new NextResponse(null, {status: 403});
+    if (pathname.startsWith("/experiment/practice/")) return NextResponse.next();
+  }
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     if (request.headers.get("origin") !== new URL(request.url).origin) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
