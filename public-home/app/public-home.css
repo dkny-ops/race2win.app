@@ -18,4 +18,4 @@
   body:has([data-ad-status="mobile-enabled"]) > .site-header { top: var(--public-social-clearance); }
 }
 
-.public-race-start{max-width:900px;margin:0 auto;padding:110px 16px 32px;text-align:center;color:#fff}.public-race-start h1{margin:0;color:#f3c766}.public-race-start-art{position:relative;max-width:720px;margin:16px auto;border-radius:12px;overflow:hidden;background:#081727}.public-race-start-art img{display:block;width:100%;height:auto}.public-race-start-art .button{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);white-space:nowrap}.public-race-start a:not(.button){color:#a9dbff}@media(max-width:700px){.public-race-start{padding-top:80px}.public-race-start .public-home-ad{margin:12px auto}}
+
