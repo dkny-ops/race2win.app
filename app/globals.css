@@ -2614,3 +2614,15 @@ body:has(.home-games-hero) .home-launch-notice{position:relative;z-index:1}
 @media(max-width:980px){
  body:has(.home-games-hero) .home-launch-notice{margin-top:86px !important}
 }
+
+/* Sign-in: keep the consent copy in one text column and fit narrow screens. */
+.sign-in-page{box-sizing:border-box;grid-template-columns:minmax(0,1fr);width:100%;min-width:0}
+.sign-in-panel{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:break-word}
+.sign-in-form{grid-template-columns:minmax(0,1fr);min-width:0}
+.sign-in-form .acknowledgement{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:12px;font:400 .9rem/1.55 Arial,Helvetica,sans-serif;letter-spacing:0}
+.sign-in-form .acknowledgement input[type=checkbox]{appearance:auto;box-sizing:border-box;width:22px;height:22px;min-height:0;padding:0;margin:2px 0 0;accent-color:#1688e8}
+.sign-in-form .acknowledgement a{color:#8ed4ff;text-decoration:underline;text-underline-offset:2px}
+.sign-in-form input:not([type=checkbox]){box-sizing:border-box;min-width:0;max-width:100%}
+.sign-in-decline{font-size:.78rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px;justify-self:start}
+.sign-in-notice:empty{display:none}
+@media(max-width:600px){.sign-in-page{min-height:0;padding:2rem .875rem 2rem}.sign-in-panel{padding:1.25rem;border-radius:12px}.sign-in-panel h1{font-size:clamp(2rem,9vw,2.75rem);margin-bottom:.75rem}.sign-in-panel .page-lede{font-size:.95rem;line-height:1.5}.sign-in-form{margin-top:1.25rem;gap:.8rem}.sign-in-form input:not([type=checkbox]){font-size:16px;min-height:48px}.sign-in-form .button{min-width:0;min-height:46px;padding:.75rem 1rem}.sign-in-footnote{margin:1rem 0 0;line-height:1.5}}
