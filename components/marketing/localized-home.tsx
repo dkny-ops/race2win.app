@@ -9,7 +9,7 @@ import { GameCardShareButton } from "@/components/game/game-card-share-button";
 import { ROUTES } from "@/lib/routes";
 import { usePlayerLanguage } from "@/lib/i18n/use-player-language";
 
-type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean; topAdSlot?: ReactNode; adSlot?: ReactNode };
+type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean; topAdSlot?: ReactNode; prizeAdSlot?: ReactNode; adSlot?: ReactNode };
 const copy = {
   en: {
     lede: "A new competitive racing experience is in development. One track. One chance to own the run.",
@@ -45,7 +45,7 @@ const copy = {
   },
 } as const;
 
-export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false, topAdSlot, adSlot }: Props) {
+export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false, topAdSlot, prizeAdSlot, adSlot }: Props) {
   const [language, setLanguage] = usePlayerLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const t = copy[language];
@@ -111,6 +111,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, public
               </article>
             </div>
           </div>
+          {prizeAdSlot}
           <aside className="home-games-prize" aria-label={language === "es" ? "30 dólares en premios totales: 10 dólares por juego" : "30 dollars in total prizes: 10 dollars per game"}>
             <Image src="/images/racetowin-prize-banner.png.png" alt="Race To Win — $30 total prizes, $10 per game across three games" width={1536} height={512} sizes="(max-width: 760px) calc(100vw - 2rem), 1100px" />
           </aside>
