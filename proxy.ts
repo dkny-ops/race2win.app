@@ -40,7 +40,7 @@ export async function proxy(request: NextRequest) {
   };
   if (onPlay && safe && pathname === "/") return redirectHome();
   let newEntry: string | undefined;
-  if (onPlay && pageNavigation && /^\/(?:games|play|profile|sign-in|admin|scores|leaderboard)(?:\/|$)/.test(pathname)) {
+  if (onPlay && pageNavigation) {
     const sign = (expiry: string) => createHmac("sha256", entryKey!).update("rtw-home-navigation-v1:" + expiry).digest("hex");
     const raw = request.cookies.get(entryName)?.value ?? "";
     const [expiry, mac, extra] = raw.split(".");
@@ -52,7 +52,11 @@ export async function proxy(request: NextRequest) {
     if (fromHome && entryKey && request.headers.get("sec-fetch-dest") !== "iframe") {
       const until = String(Date.now() + 8 * 60 * 60 * 1000);
       newEntry = until + "." + sign(until);
-    } else if (!valid || request.headers.get("sec-fetch-site") === "none") return redirectHome();
+    } else {
+      let internal = false;
+      try { internal = new URL(request.headers.get("referer") ?? "").origin === navigationUrl.origin; } catch {}
+      if (!valid || !internal || request.headers.get("sec-fetch-site") === "none") return redirectHome();
+    }
   }
   const attachEntry = (response: NextResponse) => {
     if (newEntry) {

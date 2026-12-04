@@ -14,12 +14,15 @@ export function proxy(request: NextRequest) {
     const name = part.split("=", 1)[0].trim();
     if (/^(?:sb-[A-Za-z0-9_-]+-auth-token(?:-[A-Za-z0-9_-]+)?(?:\.\d+)?|__Host-rtw-auth(?:-[A-Za-z0-9_-]+)?(?:\.\d+)?|__Host-rtw-otp-(?:email|next)|rtw_otp_email|rtw_otp_next)$/.test(name)) names.add(name);
   }
-  const gameEntry = /^\/(?:games|play)(?:\/|$)/.test(url.pathname);
-  const response = safeMethod && gameEntry
-    ? NextResponse.redirect(new URL("/", "https://www.racetowin.app"))
-    : safeMethod && protectedPage
-    ? NextResponse.redirect(new URL(url.pathname + url.search, "https://play.racetowin.app"))
+  let internal = false;
+  try { internal = new URL(request.headers.get("referer") ?? "").origin === "https://www.racetowin.app"; } catch {}
+  const pagePath = url.pathname !== "/" && !/^\/(?:api|_next)(?:\/|$)/.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname);
+  const response = safeMethod && pagePath
+    ? NextResponse.redirect(internal && protectedPage && request.headers.get("sec-fetch-site") !== "none"
+      ? new URL(url.pathname + url.search, "https://play.racetowin.app")
+      : new URL("/", "https://www.racetowin.app"))
     : NextResponse.next();
+  if (safeMethod && pagePath) response.headers.set("Cache-Control", "private, no-store");
   if (names.size) {
     response.headers.set("Cache-Control", "private, no-store");
     for (const name of names) {

@@ -13,11 +13,14 @@ test("public navigation redirects only safe requests and never forwards private 
     static redirect(url) { return { kind: "redirect", url: url.toString(), headers: new Headers() }; }
   }
   new Function("module", "exports", "require", code)(compiled, compiled.exports, () => ({ NextResponse: Response }));
-  const request = (path, method) => compiled.exports.proxy({ url: `https://www.racetowin.app${path}`, method, headers: new Headers() });
+  const request = (path, method, headers = {}) => compiled.exports.proxy({ url: `https://www.racetowin.app${path}`, method, headers: new Headers(headers) });
   for (const path of ["/games/flappy-race?x=1", "/games/race-to-win", "/games/jumping-race", "/play"]) {
     assert.equal(request(path, "GET").url, "https://www.racetowin.app/");
   }
-  assert.equal(request("/rules", "GET").url, "https://play.racetowin.app/rules");
+  for (const path of ["/rules", "/legal/terms", "/settings", "/share", "/profile", "/unknown-page"]) {
+    assert.equal(request(path, "GET").url, "https://www.racetowin.app/");
+  }
+  assert.equal(request("/rules", "GET", { referer: "https://www.racetowin.app/" }).url, "https://play.racetowin.app/rules");
   assert.equal(request("/sign-in", "POST").status, 405);
   assert.equal(request("/api/profile", "POST").status, 405);
   assert.equal(request("/api/ad-consent", "POST").kind, "next");
