@@ -14,7 +14,10 @@ test("public navigation redirects only safe requests and never forwards private 
   }
   new Function("module", "exports", "require", code)(compiled, compiled.exports, () => ({ NextResponse: Response }));
   const request = (path, method) => compiled.exports.proxy({ url: `https://www.racetowin.app${path}`, method, headers: new Headers() });
-  assert.equal(request("/games/flappy-race?x=1", "GET").url, "https://play.racetowin.app/games/flappy-race?x=1");
+  for (const path of ["/games/flappy-race?x=1", "/games/race-to-win", "/games/jumping-race", "/play"]) {
+    assert.equal(request(path, "GET").url, "https://www.racetowin.app/");
+  }
+  assert.equal(request("/rules", "GET").url, "https://play.racetowin.app/rules");
   assert.equal(request("/sign-in", "POST").status, 405);
   assert.equal(request("/api/profile", "POST").status, 405);
   assert.equal(request("/api/ad-consent", "POST").kind, "next");

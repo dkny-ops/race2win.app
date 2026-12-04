@@ -14,7 +14,10 @@ export function proxy(request: NextRequest) {
     const name = part.split("=", 1)[0].trim();
     if (/^(?:sb-[A-Za-z0-9_-]+-auth-token(?:-[A-Za-z0-9_-]+)?(?:\.\d+)?|__Host-rtw-auth(?:-[A-Za-z0-9_-]+)?(?:\.\d+)?|__Host-rtw-otp-(?:email|next)|rtw_otp_email|rtw_otp_next)$/.test(name)) names.add(name);
   }
-  const response = safeMethod && protectedPage
+  const gameEntry = /^\/(?:games|play)(?:\/|$)/.test(url.pathname);
+  const response = safeMethod && gameEntry
+    ? NextResponse.redirect(new URL("/", "https://www.racetowin.app"))
+    : safeMethod && protectedPage
     ? NextResponse.redirect(new URL(url.pathname + url.search, "https://play.racetowin.app"))
     : NextResponse.next();
   if (names.size) {

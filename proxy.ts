@@ -52,7 +52,7 @@ export async function proxy(request: NextRequest) {
     if (fromHome && entryKey && request.headers.get("sec-fetch-dest") !== "iframe") {
       const until = String(Date.now() + 8 * 60 * 60 * 1000);
       newEntry = until + "." + sign(until);
-    } else if (!valid) return redirectHome();
+    } else if (!valid || request.headers.get("sec-fetch-site") === "none") return redirectHome();
   }
   const attachEntry = (response: NextResponse) => {
     if (newEntry) {
