@@ -1,7 +1,5 @@
-import Link from "next/link";
 import Image from "next/image";
 import { ShareGameButton } from "@/components/game/share-game-button";
-import { getVerifiedUserContext } from "@/lib/supabase/server";
 import styles from "./share.module.css";
 
 const games = {
@@ -14,8 +12,6 @@ type Game = keyof typeof games;
 export default async function SharePage({ searchParams }: { searchParams: Promise<{ game?: string | string[] }> }) {
   const value = (await searchParams).game;
   const game: Game | null = typeof value === "string" && Object.hasOwn(games, value) ? value as Game : null;
-  let authenticated = false;
-  try { authenticated = Boolean(await getVerifiedUserContext()); } catch { /* Authentication failures deny referral issuance. */ }
   const home = process.env.NODE_ENV === "development" ? "http://localhost:3001/" : "https://www.racetowin.app/";
   return <section id="share-compact" className={`${styles.screen} ${game ? games[game].theme : ""}`}>
     {game ? <>
@@ -23,7 +19,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
       <div className={styles.card}>
         <p className={styles.eyebrow}>RACE TO WIN COMMUNITY</p>
         <h1>SHARE {games[game].name.toUpperCase()}</h1>
-        {authenticated ? <ShareGameButton game={game} /> : <Link className="button button--primary" href={`/sign-in?next=${encodeURIComponent(`/share?game=${game}`)}`}>SIGN IN TO SHARE</Link>}
+        <ShareGameButton game={game} />
         <a className={styles.home} href={home}>← BACK TO HOME</a>
       </div>
     </> : <div className={styles.card}><h1>GAME UNAVAILABLE</h1><a className={styles.home} href={home}>← BACK TO HOME</a></div>}

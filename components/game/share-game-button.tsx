@@ -14,7 +14,11 @@ export function ShareGameButton({ game }: { game?: Game }) {
   async function prepare() {
    try {
     const response = await fetch("/api/referrals/game-code", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({game}), signal: controller.signal });
-    if (!response.ok) { setNotice(response.status === 401 ? "SIGN IN TO SHARE" : "SHARING UNAVAILABLE"); return; }
+    if (response.status === 401) {
+     if (!controller.signal.aborted) { setPrepared({ game: game!, url: "https://www.racetowin.app/" }); setNotice(""); }
+     return;
+    }
+    if (!response.ok) { setNotice("SHARING UNAVAILABLE"); return; }
     const data: unknown = await response.json();
     if (!data || typeof data !== "object" || !("url" in data) || typeof data.url !== "string") throw new Error("Invalid link");
     const link = new URL(data.url);

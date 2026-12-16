@@ -35,6 +35,14 @@ test('mobile sharing invokes Web Share before awaiting any asynchronous work', (
   assert.doesNotMatch(handler, /fetch\(/);
 });
 
+test('guests can share public Home without receiving a referral code', () => {
+  const source = readFileSync('components/game/share-game-button.tsx', 'utf8');
+  assert.match(source, /response\.status === 401/);
+  assert.match(source, /setPrepared\(\{ game: game!, url: "https:\/\/www\.racetowin\.app\/" \}\)/);
+  assert.doesNotMatch(source, /SIGN IN TO SHARE/);
+  assert.doesNotMatch(readFileSync('app/share/page.tsx', 'utf8'), /SIGN IN TO SHARE/);
+});
+
 test('home navigates to compact protected sharing with the origin needed by the navigation guard', () => {
   const cards = readFileSync('components/game/game-card-share-button.tsx', 'utf8');
   assert.match(cards, /href=\{shareUrl\}/);
