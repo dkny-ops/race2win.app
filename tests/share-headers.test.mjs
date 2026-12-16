@@ -43,6 +43,24 @@ test('guests can share public Home without receiving a referral code', () => {
   assert.doesNotMatch(readFileSync('app/share/page.tsx', 'utf8'), /SIGN IN TO SHARE/);
 });
 
+test('a successful share or copy returns to Home while cancellation stays on the game', () => {
+  const source = readFileSync('components/game/share-game-button.tsx', 'utf8');
+  const handler = source.split('async function share() {')[1].split(' return <span')[0];
+  assert.match(handler, /await navigator\.share/);
+  assert.match(handler, /await navigator\.clipboard\.writeText/);
+  assert.match(handler, /window\.location\.assign\([^;]+https:\/\/www\.racetowin\.app\//);
+  assert.match(handler, /error\.name\s*===\s*"AbortError"\)\s*return/);
+});
+
+test('all three games show the referral message only when free chances are exhausted', () => {
+  assert.match(readFileSync('components/game/race-to-win/race-to-win-scene.tsx', 'utf8'), /!guest && opportunities && opportunities\.remaining === 0 && !opportunities\.exempt \? <ShareBonusPrompt/);
+  assert.match(readFileSync('components/game/flappy-verified-canvas.tsx', 'utf8'), /availability\.remaining === 0 && !availability\.exempt \? <ShareBonusPrompt/);
+  assert.match(readFileSync('components/game/referral-chances.tsx', 'utf8'), /chances\.freeRemaining === 0 \? <ShareBonusPrompt/);
+  const prompt = readFileSync('components/game/share-bonus-prompt.tsx', 'utf8');
+  assert.match(prompt, /verifies their email and completes a valid game/);
+  assert.match(prompt, /5 referral rewards per hour/);
+});
+
 test('home navigates to compact protected sharing with the origin needed by the navigation guard', () => {
   const cards = readFileSync('components/game/game-card-share-button.tsx', 'utf8');
   assert.match(cards, /href=\{shareUrl\}/);

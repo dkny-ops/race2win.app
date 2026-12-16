@@ -36,8 +36,9 @@ export function ShareGameButton({ game }: { game?: Game }) {
   if (!url) { setNotice("PREPARING SHARE LINK"); setRetry(value => value + 1); return; }
   try {
    // Invoke Web Share directly in the tap handler: Safari requires user activation.
-   if (navigator.share) { await navigator.share({ title: "Race To Win", text: "Discover Race To Win and FlappyRace. Play on our website!", url }); setNotice(""); return; }
-   await navigator.clipboard.writeText(url); setNotice("LINK COPIED");
+   if (navigator.share) { await navigator.share({ title: "Race To Win", text: "Discover Race To Win and FlappyRace. Play on our website!", url }); }
+   else { await navigator.clipboard.writeText(url); }
+   window.location.assign(process.env.NODE_ENV === "development" ? "http://localhost:3001/" : "https://www.racetowin.app/");
   } catch (error) {
    if (error instanceof DOMException && error.name === "AbortError") return;
    setNotice("SHARING UNAVAILABLE");

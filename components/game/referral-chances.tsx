@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
+import { ShareBonusPrompt } from "./share-bonus-prompt";
 
 type Chances = { freeRemaining: number; bonusRemaining: number };
 export function ReferralChances({ game }: { game: "race-to-win" | "flappy-race" | "jumping-race" }) {
@@ -29,5 +30,5 @@ export function ReferralChances({ game }: { game: "race-to-win" | "flappy-race" 
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 15000);
     return () => { alive = false; controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", onVisible); document.removeEventListener("visibilitychange", onVisible); };
   }, [game]);
-  return chances ? <p aria-live="polite">TICKETS: {chances.freeRemaining + chances.bonusRemaining} · FREE: {chances.freeRemaining}/5 · BONUS: {chances.bonusRemaining}</p> : null;
+  return chances ? <div aria-live="polite"><p>TICKETS: {chances.freeRemaining + chances.bonusRemaining} · FREE: {chances.freeRemaining}/5 · BONUS: {chances.bonusRemaining}</p>{chances.freeRemaining === 0 ? <ShareBonusPrompt /> : null}</div> : null;
 }

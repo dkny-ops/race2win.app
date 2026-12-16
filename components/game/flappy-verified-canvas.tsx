@@ -1,5 +1,6 @@
 "use client";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
+import { ShareBonusPrompt } from "./share-bonus-prompt";
 import { TurnstileScript, TurnstileWidget } from "@/app/sign-in/turnstile-widget";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -541,6 +542,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     {authenticated && !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE ? <div style={{margin:"1rem auto",maxWidth:360}}>
       <p style={{margin:".5rem 0"}}>{es ? "Partidas disponibles" : "Races available"}: <span className="rtw-play-count" style={{position:"static"}} aria-live="polite"><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{availabilityError ? "—" : availability?.exempt ? "∞" : availability ? `${availability.remaining + (availability.bonusRemaining ?? 0)} TICKETS` : "…"}</span></p>
       <p>FREE CHANCES: {availability?.remaining ?? "…"}/5 · BONUS CHANCES: {availability?.bonusRemaining ?? "…"}</p>
+      {availability && availability.remaining === 0 && !availability.exempt ? <ShareBonusPrompt /> : null}
       {availability?.nextAvailableAt && !availability.exempt ? <p style={{margin:".5rem 0"}}>{es ? "Próxima partida disponible en" : "Next race available in"}: <strong>{recovery}</strong></p> : null}
       {availability?.remaining === 0 && (availability?.bonusRemaining ?? 0) === 0 && !availability.exempt ? <p role="status">{errorMessage("attempts_exhausted")}</p> : null}
       {availability?.activeUntil && !["running","starting","validating"].includes(status) ? <p role="status">{errorMessage("session_active")}</p> : null}
