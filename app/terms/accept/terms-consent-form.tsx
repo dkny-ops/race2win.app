@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { TermsContent } from "@/components/legal/terms-content";
 
 export function TermsConsentForm() {
  const router = useRouter();
@@ -21,7 +22,7 @@ export function TermsConsentForm() {
   <p className="eyebrow">RACE TO WIN · PLAYER AGREEMENT</p>
   <h1>TERMS & CONDITIONS</h1>
   <p className="page-lede">Read the terms before participating in official tournaments. Acceptance is optional; without it, you cannot start official tournament runs. Race To Win is supported by advertising on its public Home. Advertising privacy choices are separate from tournament eligibility.</p>
-  <iframe title="Complete Race To Win Terms of Use" src="/legal/terms" style={{width:"100%",height:"min(48vh,520px)",border:"1px solid rgba(255,255,255,.25)",borderRadius:"12px",background:"#101014"}} />
+  <div tabIndex={0} role="region" aria-label="Complete Race To Win Terms of Use" style={{width:"100%",maxHeight:"min(48vh,520px)",overflowY:"auto",padding:"1rem",border:"1px solid rgba(255,255,255,.25)",borderRadius:"12px",background:"#101014"}}><TermsContent /></div>
   <p>Read the entire agreement above or <Link href="/legal/terms" target="_blank" rel="noopener noreferrer">open the full Terms of Use in a new tab</Link>.</p>
   <label className="acknowledgement" style={{display:"flex",gap:".75rem",alignItems:"center",marginTop:"1rem"}}><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>I have read and agree to the complete Terms of Use and tournament verification rules.</span></label>
   <button className="button button--primary" type="button" disabled={!accepted||busy} onClick={()=>void confirm()}>{busy?"SAVING...":"ACCEPT & CONTINUE TO HOME"}</button>

@@ -23,8 +23,11 @@ export function ReferralChances({ game }: { game: "race-to-win" | "flappy-race" 
       } catch { if (alive) setChances(null); }
     }
     void refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 15000);
-    return () => { alive = false; controller.abort(); window.clearInterval(timer); };
+    return () => { alive = false; controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", onVisible); document.removeEventListener("visibilitychange", onVisible); };
   }, [game]);
-  return chances ? <p aria-live="polite">FREE CHANCES: {chances.freeRemaining}/5 · BONUS CHANCES: {chances.bonusRemaining}</p> : null;
+  return chances ? <p aria-live="polite">TICKETS: {chances.freeRemaining + chances.bonusRemaining} · FREE: {chances.freeRemaining}/5 · BONUS: {chances.bonusRemaining}</p> : null;
 }
