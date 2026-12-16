@@ -34,3 +34,12 @@ test('mobile sharing invokes Web Share before awaiting any asynchronous work', (
   assert.doesNotMatch(handler.split('navigator.share')[0], /\bawait\b/);
   assert.doesNotMatch(handler, /fetch\(/);
 });
+
+test('home opens a compact protected sharing window without exposing its opener', () => {
+  const cards = readFileSync('components/game/game-card-share-button.tsx', 'utf8');
+  assert.match(cards, /window\.open\(shareUrl, "_blank", "noopener,noreferrer,popup/);
+  assert.match(cards, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(cards, /postMessage|credentials\s*:/);
+  assert.match(readFileSync('app/share/page.tsx', 'utf8'), /id="share-compact"/);
+  assert.match(readFileSync('app/globals.css', 'utf8'), /body:has\(#share-compact\) > \.site-header/);
+});

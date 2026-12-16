@@ -2632,3 +2632,7 @@ body:has(.sign-in-page) .site-header{position:relative;inset:auto;background:#06
 body:has(.sign-in-page) .site-header .mobile-header-sign-in,body:has(.sign-in-page) .site-header .header-actions a[href="/sign-in"]{display:none}
 body:has(.sign-in-page) .sign-in-page{min-height:0;padding-top:2rem;padding-bottom:2rem}
 @media(max-width:600px){body:has(.sign-in-page) .sign-in-page{padding-top:1.5rem;padding-bottom:1.5rem}}
+
+/* Only the protected sharing window uses the compact layout. */
+body:has(#share-compact) > .site-header,
+body:has(#share-compact) > .site-footer { display: none; }

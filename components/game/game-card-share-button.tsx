@@ -12,11 +12,12 @@ export function GameCardShareButton({ game }: { game: keyof typeof gameTitles })
   const [notice, setNotice] = useState("");
   const title = gameTitles[game];
 
+  const origin = process.env.NODE_ENV === "development" ? "http://localhost:3000" : "https://play.racetowin.app";
+  const shareUrl = `${origin}/share?game=${encodeURIComponent(game)}`;
   function share() {
-    // A full navigation keeps authenticated referral generation on the protected origin.
-    const origin = process.env.NODE_ENV === "development" ? "http://localhost:3000" : "https://play.racetowin.app";
-    try { window.location.assign(`${origin}/share?game=${encodeURIComponent(game)}`); }
-    catch { setNotice("SHARING UNAVAILABLE"); }
+    // The protected window has no opener and never sends a referral to Home.
+    try { window.open(shareUrl, "_blank", "noopener,noreferrer,popup,width=420,height=440"); setNotice("OPEN SHARING"); }
+    catch { setNotice("OPEN SHARING"); }
   }
 
   return (
@@ -24,7 +25,7 @@ export function GameCardShareButton({ game }: { game: keyof typeof gameTitles })
       <button className="home-card-share__button home-card-share__button--standalone" type="button" onClick={share} aria-label={"Share " + title} title={"Share " + title}>
         <img src="/icons/share-racetowin.svg" width="27" height="27" alt="" aria-hidden="true" />
       </button>
-      {notice ? <span className="home-card-share__notice" role="status">{notice}</span> : null}
+      {notice ? <a className="home-card-share__notice" href={shareUrl} target="_blank" rel="noopener noreferrer">{notice}</a> : null}
     </div>
   );
 }
