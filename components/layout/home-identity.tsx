@@ -23,5 +23,5 @@ export function HomeIdentity({ mobile = false }: { mobile?: boolean }) {
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", focus); };
   }, [origin]);
   if (!username) return <ReferralSignInLink className={mobile ? "mobile-header-sign-in" : "button button--text"}>SIGN IN</ReferralSignInLink>;
-  return <a className={mobile ? "mobile-header-sign-in" : "button button--text"} href={`${origin}/profile`} aria-label="Open player profile">{username}</a>;
+  return <a className={`username-badge ${mobile ? "mobile-header-sign-in" : "button button--text"}`} href={`${origin}/profile`} aria-label="Open player profile">{username}</a>;
 }

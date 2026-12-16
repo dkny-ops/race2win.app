@@ -2636,3 +2636,20 @@ body:has(.sign-in-page) .sign-in-page{min-height:0;padding-top:2rem;padding-bott
 /* Only the protected sharing window uses the compact layout. */
 body:has(#share-compact) > .site-header,
 body:has(#share-compact) > .site-footer { display: none; }
+
+/* Player names use the same red outline as the Wallet profile. */
+.site-header a.username-badge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: .4rem .8rem;
+  border: 1px solid #ff4444 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, rgba(35,15,35,.52), rgba(5,26,53,.38)) !important;
+  color: #d2f4ff !important;
+  font: 900 .8rem/1.3 Arial, Helvetica, sans-serif !important;
+  letter-spacing: .12em;
+  text-shadow: 0 0 12px rgba(48,178,255,.65);
+  box-shadow: 0 0 15px rgba(255,55,55,.36) !important;
+  overflow-wrap: anywhere;
+}

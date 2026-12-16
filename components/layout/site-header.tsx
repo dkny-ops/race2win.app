@@ -40,17 +40,18 @@ export async function SiteHeader() {
           ))}
           <SiteLanguageSettings desktop />
         </nav>
-        <div className="header-actions">{isPrizeAdmin ? <Link href="/admin/prize-review">ADMIN PANEL</Link> : null}{authenticated ? <><Link className="profile-link" href={ROUTES.profile} aria-label="Open player profile"><span className="avatar-icon" aria-hidden="true">◉</span><span>{username ?? "PROFILE"}</span></Link><form action="/api/auth/sign-out" method="post"><button className="logout-button" type="submit">LOGOUT</button></form></> : <ButtonLink href={ROUTES.signIn} variant="text">SIGN IN</ButtonLink>}</div>
+        <div className="header-actions">{isPrizeAdmin ? <Link href="/admin/prize-review">ADMIN PANEL</Link> : null}{authenticated ? <><Link className="profile-link username-badge" href={ROUTES.profile} aria-label="Open player profile"><span>{username ?? "PROFILE"}</span></Link><form action="/api/auth/sign-out" method="post"><button className="logout-button" type="submit">LOGOUT</button></form></> : <ButtonLink href={ROUTES.signIn} variant="text">SIGN IN</ButtonLink>}</div>
         <div className="mobile-header-actions">
-          {!authenticated ? <Link href={ROUTES.signIn} className="mobile-header-sign-in" style={{ color: "#fff", fontWeight: 800, letterSpacing: ".09em", whiteSpace: "nowrap", fontSize: ".85rem" }}>SIGN IN</Link> : <Link href={ROUTES.profile} className="mobile-header-sign-in" aria-label="Open player profile" style={{ color: "#fff", fontWeight: 800, letterSpacing: ".09em", whiteSpace: "nowrap", fontSize: ".85rem" }}>{username ?? "PROFILE"}</Link>}
+          {!authenticated ? <Link href={ROUTES.signIn} className="mobile-header-sign-in" style={{ color: "#fff", fontWeight: 800, letterSpacing: ".09em", whiteSpace: "nowrap", fontSize: ".85rem" }}>SIGN IN</Link> : <Link href={ROUTES.profile} className="mobile-header-sign-in username-badge" aria-label="Open player profile">{username ?? "PROFILE"}</Link>}
         <MobileMenu>
           <nav aria-label="Mobile navigation">
             {PRIMARY_NAVIGATION.map((item) => (
               <Link key={item.href} href={item.href}>{item.label}</Link>
             ))}
             {isPrizeAdmin ? <Link href="/admin/prize-review">ADMIN PANEL</Link> : null}
+            <Link href="/profile#claim-prize-title">WALLET</Link>
             <SiteLanguageSettings />
-            {authenticated ? <><Link className="profile-link" href={ROUTES.profile}><span className="avatar-icon" aria-hidden="true">◉</span><span>{username ?? "PROFILE"}</span></Link><form action="/api/auth/sign-out" method="post"><button className="logout-button" type="submit">LOGOUT</button></form></> : null}
+            {authenticated ? <><Link className="profile-link username-badge" href={ROUTES.profile}><span>{username ?? "PROFILE"}</span></Link><form action="/api/auth/sign-out" method="post"><button className="logout-button" type="submit">LOGOUT</button></form></> : null}
           </nav>
         </MobileMenu>
         </div>
