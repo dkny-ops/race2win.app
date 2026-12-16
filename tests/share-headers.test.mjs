@@ -35,11 +35,11 @@ test('mobile sharing invokes Web Share before awaiting any asynchronous work', (
   assert.doesNotMatch(handler, /fetch\(/);
 });
 
-test('home opens a compact protected sharing window without exposing its opener', () => {
+test('home navigates to compact protected sharing with the origin needed by the navigation guard', () => {
   const cards = readFileSync('components/game/game-card-share-button.tsx', 'utf8');
-  assert.match(cards, /window\.open\(shareUrl, "_blank", "noopener,noreferrer,popup/);
-  assert.match(cards, /rel="noopener noreferrer"/);
-  assert.doesNotMatch(cards, /postMessage|credentials\s*:/);
+  assert.match(cards, /href=\{shareUrl\}/);
+  assert.match(cards, /referrerPolicy="strict-origin-when-cross-origin"/);
+  assert.doesNotMatch(cards, /window\.open|noreferrer|postMessage|credentials\s*:/);
   assert.match(readFileSync('app/share/page.tsx', 'utf8'), /id="share-compact"/);
   assert.match(readFileSync('app/globals.css', 'utf8'), /body:has\(#share-compact\) > \.site-header/);
 });
