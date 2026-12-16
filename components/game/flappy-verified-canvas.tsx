@@ -1,4 +1,5 @@
 "use client";
+import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { TurnstileScript, TurnstileWidget } from "@/app/sign-in/turnstile-widget";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -195,6 +196,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     if (!authenticated || reading.current) return;
     reading.current = true;
     try {
+      await claimPendingReferral();
       const data = await readFlappyAvailability();
       if (mounted.current) {
         snapshot.current = { data, received: performance.now() };
@@ -248,7 +250,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     };
     return (messages[code] ?? ["Error del servidor. Vuelve a intentarlo en unos momentos.", "Server error. Please try again shortly."])[es ? 0 : 1];
   };
-  const blocked = !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE && authenticated && (!FLAPPY_COMPETITION_ENABLED || !availability || !!availabilityError || (availability.remaining === 0 && !availability.exempt) || availability.activeUntil !== null);
+  const blocked = !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE && authenticated && (!FLAPPY_COMPETITION_ENABLED || !availability || !!availabilityError || (availability.remaining === 0 && (availability.bonusRemaining ?? 0) === 0 && !availability.exempt) || availability.activeUntil !== null);
   const recovery = seconds === null ? "…" : `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const fail = useCallback(() => { running.current = false; if (mounted.current) { setResult(null); setStatus("rejected"); } }, []);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; running.current = false; }; }, [authenticated]);
@@ -475,7 +477,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     const timer = window.setTimeout(() => {
       if (!blocked && assetsReady && (!authenticated || (pregame && pregameToken))) {
         void start();
-      } else if (officialError || availabilityError || (availability && availability.remaining === 0 && !availability.exempt)) {
+      } else if (officialError || availabilityError || (availability && availability.remaining === 0 && (availability.bonusRemaining ?? 0) === 0 && !availability.exempt)) {
         setAutoReplay(false);
         setExpanded(false);
       }
@@ -538,8 +540,9 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     {FLAPPY_COMPETITION_ENABLED && !authenticated && !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE ? <p><Link className="button" href="/sign-in?next=%2Fgames%2Fflappy-race">{es ? "COMPETIR · INICIAR SESIÓN" : "COMPETE · SIGN IN"}</Link></p> : null}
     {authenticated && !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE ? <div style={{margin:"1rem auto",maxWidth:360}}>
       <p style={{margin:".5rem 0"}}>{es ? "Partidas disponibles" : "Races available"}: <span className="rtw-play-count" style={{position:"static"}} aria-live="polite"><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{availabilityError ? "—" : availability?.exempt ? "∞" : `${availability?.remaining ?? "…"}/5`}</span></p>
+      <p>FREE CHANCES: {availability?.remaining ?? "…"}/5 · BONUS CHANCES: {availability?.bonusRemaining ?? "…"}</p>
       {availability?.nextAvailableAt && !availability.exempt ? <p style={{margin:".5rem 0"}}>{es ? "Próxima partida disponible en" : "Next race available in"}: <strong>{recovery}</strong></p> : null}
-      {availability?.remaining === 0 && !availability.exempt ? <p role="status">{errorMessage("attempts_exhausted")}</p> : null}
+      {availability?.remaining === 0 && (availability?.bonusRemaining ?? 0) === 0 && !availability.exempt ? <p role="status">{errorMessage("attempts_exhausted")}</p> : null}
       {availability?.activeUntil && !["running","starting","validating"].includes(status) ? <p role="status">{errorMessage("session_active")}</p> : null}
       {availabilityError ? <p role="alert">{errorMessage(availabilityError)} {availabilityError === "terms_required" ? <Link href="/terms/accept">TERMS</Link> : availabilityError === "review_required" ? <Link href="/support/access">SUPPORT</Link> : availabilityError === "unauthenticated" ? <Link href="/sign-in?next=%2Fgames%2Fflappy-race">SIGN IN</Link> : null} <button type="button" className="button" onClick={() => void refreshAvailability()}>{es ? "REINTENTAR" : "RETRY"}</button></p> : null}
     </div> : <p role="status">{es ? "Modo invitado: juega gratis sin iniciar sesión. La puntuación no se guarda." : "Practice mode: scores are not saved."}</p>}

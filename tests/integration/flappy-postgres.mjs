@@ -5,6 +5,7 @@ import { readFileSync,readdirSync } from "node:fs";
 import { execFileSync,execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 const require=createRequire(import.meta.url), exec=promisify(execFile);
 if(process.env.PGHOST&&process.env.PGHOST!=="127.0.0.1")throw Error("Isolated PG only");
@@ -14,7 +15,7 @@ const db="flappy_integration_"+Date.now();
 const flags=["-X","-qAt","-v","ON_ERROR_STOP=1","-h","127.0.0.1","-p","55439","-U","postgres"];
 const env={...process.env};delete env.PGSERVICE;delete env.PGSERVICEFILE;
 function sql(s,database=db){return execFileSync("psql",[...flags,"-d",database,"-c",s],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();}
-function file(p){return execFileSync("psql",[...flags,"-d",db,"-1","-f",new URL(p,root).pathname],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"]});}
+function file(p){return execFileSync("psql",[...flags,"-d",db,"-1","-f",fileURLToPath(new URL(p,root))],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"]});}
 function lit(v){return v===null?"null":typeof v==="number"?String(v):Array.isArray(v)?"ARRAY["+v.join(",")+"]::integer[]":"'"+String(v).replaceAll("'","''")+"'";}
 async function rpc(name,args){
   try{const command="set role service_role; select public."+name+"("+Object.entries(args).map(([k,v])=>k+"=>"+lit(v)).join(",")+");";
@@ -47,6 +48,8 @@ let checks=0;function pass(name){checks++;console.log("PASS "+name);}
 sql("create database "+db,"postgres");
 try{
  file("supabase/verification/local-auth-bootstrap.sql");
+ // Historical migrations reference fixed test identifiers; create synthetic local fixtures.
+ sql("insert into auth.users(id,email_confirmed_at) values ('89565250-aafb-4508-a945-39cb329a5650',now()),('9a216afd-7447-41d2-a7d0-e701cd579d14',now())");
  const migrations=readdirSync(new URL("supabase/migrations",root)).filter(p=>/^\d+_.+\.sql$/.test(p)).sort();
  for(const p of migrations.filter(p=>!p.includes("flappy_")))file("supabase/migrations/"+p);
  const fingerprint=()=>sql("select md5(string_agg(pg_get_functiondef(p.oid),'|' order by p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname not like 'flappy_%'");

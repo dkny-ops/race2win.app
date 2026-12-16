@@ -9,7 +9,7 @@ import { GameCardShareButton } from "@/components/game/game-card-share-button";
 import { ROUTES } from "@/lib/routes";
 import { usePlayerLanguage } from "@/lib/i18n/use-player-language";
 
-type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; publicHome?: boolean; topAdSlot?: ReactNode; prizeAdSlot?: ReactNode; adSlot?: ReactNode };
+type Props = { username: string | null; authenticated: boolean; owner: boolean; playHref: string; playOrigin?: string; publicHome?: boolean; referral?: string; topAdSlot?: ReactNode; prizeAdSlot?: ReactNode; adSlot?: ReactNode };
 const copy = {
   en: {
     lede: "A new competitive racing experience is in development. One track. One chance to own the run.",
@@ -45,10 +45,11 @@ const copy = {
   },
 } as const;
 
-export function LocalizedHome({ username, authenticated, owner, playHref, publicHome = false, topAdSlot, prizeAdSlot, adSlot }: Props) {
+export function LocalizedHome({ username, authenticated, owner, playHref, playOrigin = "https://play.racetowin.app", publicHome = false, referral, topAdSlot, prizeAdSlot, adSlot }: Props) {
   const [language, setLanguage] = usePlayerLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const t = copy[language];
+  const referredGame = (game: string, fallback: string) => publicHome && referral ? `${playOrigin}/api/referrals/capture?game=${encodeURIComponent(game)}&ref=${encodeURIComponent(referral)}` : fallback;
   return (
     <>
       <section className="home-games-hero">
@@ -80,7 +81,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, public
               <h1 style={{ minHeight: "1.1em" }}><Image src="/images/%20%20%20%20race-to-win-logo-banner.webp..PNG" alt="Race To Win" width={1536} height={512} unoptimized style={{ position: "absolute", insetInlineStart: 0, top: "50%", transform: "translateY(-50%)", width: "min(82%, 320px)", height: "auto" }} /></h1>
               
               <div className="home-game-actions">
-                <Link className="button button--primary home-game-play-link" href={playHref}>{t.play}</Link>
+                <Link className="button button--primary home-game-play-link" href={referredGame("race-to-win", playHref)}>{t.play}</Link>
                 {owner ? <ButtonLink href="/admin/prize-review" variant="secondary">ADMIN</ButtonLink> : null}
               </div>
               <GameCardShareButton game="race-to-win" />
@@ -93,7 +94,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, public
               <h2 id="flappy-title" style={{ minHeight: "1.1em" }}><Image src="/images/flappy-race-wordmark-v4.webp" alt="Flappy Race" width={960} height={178} unoptimized style={{ position: "absolute", insetInlineStart: 0, top: "50%", transform: "translateY(-50%)", width: "min(82%, 320px)", height: "auto" }} /></h2>
               
               <div className="home-game-actions">
-                <Link href={publicHome ? "https://play.racetowin.app/games/flappy-race" : "/games/flappy-race"} className="button button--primary home-game-play-link">{language === "es" ? "JUGAR" : "PLAY"}</Link>
+                <Link href={referredGame("flappy-race", publicHome ? `${playOrigin}/games/flappy-race` : "/games/flappy-race")} className="button button--primary home-game-play-link">{language === "es" ? "JUGAR" : "PLAY"}</Link>
                 {owner ? <ButtonLink href="/admin/prize-review/flappy-race" variant="secondary">ADMIN</ButtonLink> : null}
               </div>
               <GameCardShareButton game="flappy-race" />
@@ -104,7 +105,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, public
                 <div className="home-game-art home-game-art--jumping" aria-hidden="true" />
                 <h2 id="jumping-title" style={{position:"relative",margin:0}}><Image src="/images/Jump.PNG" alt="Jumping Race" width={1536} height={512} unoptimized style={{width:"100%",height:"auto",display:"block",objectFit:"contain"}} /></h2>
                 <div className="home-game-actions">
-                  <Link href={publicHome ? "https://play.racetowin.app/games/jumping-race" : "/games/jumping-race"} className="button button--primary home-game-play-link">{language==="es"?"JUGAR":"PLAY"}</Link>
+                  <Link href={referredGame("jumping-race", publicHome ? `${playOrigin}/games/jumping-race` : "/games/jumping-race")} className="button button--primary home-game-play-link">{language==="es"?"JUGAR":"PLAY"}</Link>
                   {owner ? <ButtonLink href="/admin/prize-review/jumping-race" variant="secondary">ADMIN</ButtonLink> : null}
                 </div>
                 <GameCardShareButton game="jumping-race" />

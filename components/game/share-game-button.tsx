@@ -1,16 +1,41 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-export function ShareGameButton({ game }: { game?: "race-to-win" | "flappy-race" }) {
- const [notice,setNotice]=useState("");
+type Game = "race-to-win" | "flappy-race" | "jumping-race";
+
+export function ShareGameButton({ game }: { game?: Game }) {
+ const [notice, setNotice] = useState("");
+ const [prepared, setPrepared] = useState<{ game: Game; url: string } | null>(null);
+ const [retry, setRetry] = useState(0);
+
+ useEffect(() => {
+  if (!game) return;
+  const controller = new AbortController();
+  async function prepare() {
+   try {
+    const response = await fetch("/api/referrals/game-code", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({game}), signal: controller.signal });
+    if (!response.ok) { setNotice(response.status === 401 ? "SIGN IN TO SHARE" : "SHARING UNAVAILABLE"); return; }
+    const data: unknown = await response.json();
+    if (!data || typeof data !== "object" || !("url" in data) || typeof data.url !== "string") throw new Error("Invalid link");
+    const link = new URL(data.url);
+    const allowed = link.origin === "https://www.racetowin.app" || (process.env.NODE_ENV === "development" && link.origin === "http://localhost:3001");
+    if (!allowed || link.pathname !== "/" || !/^[A-Za-z0-9_-]{32}$/.test(link.searchParams.get("ref") ?? "")) throw new Error("Invalid link");
+    if (!controller.signal.aborted) { setPrepared({ game: game!, url: link.toString() }); setNotice(""); }
+   } catch { if (!controller.signal.aborted) setNotice("SHARING UNAVAILABLE"); }
+  }
+  void prepare();
+  return () => controller.abort();
+ }, [game, retry]);
+
  async function share() {
-  const url=new URL("/",window.location.origin).toString();
-  const title="Race To Win";
+  const url = game ? (prepared?.game === game ? prepared.url : "") : "https://www.racetowin.app/";
+  if (!url) { setNotice("PREPARING SHARE LINK"); setRetry(value => value + 1); return; }
   try {
-   if(navigator.share){await navigator.share({title,text:"Discover Race To Win and FlappyRace. Play on our website!",url});setNotice("");return;}
-   await navigator.clipboard.writeText(url);setNotice("LINK COPIED");
-  } catch(error) {
-   if(error instanceof DOMException && error.name==="AbortError")return;
+   // Invoke Web Share directly in the tap handler: Safari requires user activation.
+   if (navigator.share) { await navigator.share({ title: "Race To Win", text: "Discover Race To Win and FlappyRace. Play on our website!", url }); setNotice(""); return; }
+   await navigator.clipboard.writeText(url); setNotice("LINK COPIED");
+  } catch (error) {
+   if (error instanceof DOMException && error.name === "AbortError") return;
    setNotice("SHARING UNAVAILABLE");
   }
  }

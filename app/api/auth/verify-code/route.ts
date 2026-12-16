@@ -4,7 +4,7 @@ import { createSecurityRequestId, logSecurityEvent } from "@/lib/observability/s
 import { safePostAuthPath } from "@/lib/auth/post-auth-path";
 import { readBoundedJson } from "@/lib/competition/request-body";
 import { consumeOtpAbuseLimit } from "@/lib/auth/otp-abuse";
-import { authCookieOptions, otpEmailCookie, otpNextCookie } from "@/lib/supabase/cookie-options";
+import { authCookieOptions, otpEmailCookie, otpNextCookie, referralCaptureCookie } from "@/lib/supabase/cookie-options";
 
 const OTP_PATTERN = /^\d{6}$/;
 const INVALID_CODE_MESSAGE = "That code is invalid or expired. Request a new code and try again.";
@@ -48,14 +48,27 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  let verifiedUserId: string | undefined;
   try {
-    const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
     if (error) throw error;
+    verifiedUserId = data?.user?.id;
   } catch {
     logSecurityEvent({ eventType: "auth.verify_code.failed", route: "/api/auth/verify-code", requestId, reason: "provider_rejected", status: 400 });
     return NextResponse.json({ message: INVALID_CODE_MESSAGE }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
+  const referral = request.cookies.get(referralCaptureCookie)?.value;
+  if (verifiedUserId && referral && /^[A-Za-z0-9_-]{43}$/.test(referral)) {
+    try {
+      const { createHash } = await import("node:crypto");
+      const { createAdminClient, isAdminConfigured } = await import("@/lib/supabase/admin");
+      if (!isAdminConfigured()) throw new Error("Referral unavailable");
+      const captureHash = createHash("sha256").update(referral, "utf8").digest("hex");
+      const { data, error } = await createAdminClient().rpc("referral_claim_game_capture", { p_player: verifiedUserId, p_capture_hash: captureHash });
+      if (!error && (data === "attached" || data === "invalid")) response.cookies.set(referralCaptureCookie, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+    } catch { /* Authentication remains successful; the capture may be retried. */ }
+  }
   response.cookies.set(otpEmailCookie, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 0, path: "/" });
   response.cookies.set(otpNextCookie, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 0, path: "/" });
   return response;

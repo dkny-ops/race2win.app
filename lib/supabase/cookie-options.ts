@@ -6,3 +6,5 @@ export const authCookieOptions = process.env.NODE_ENV === "production"
 
 export const otpEmailCookie = process.env.NODE_ENV === "production" ? "__Host-rtw-otp-email" : "rtw-otp-email-dev";
 export const otpNextCookie = process.env.NODE_ENV === "production" ? "__Host-rtw-otp-next" : "rtw-otp-next-dev";
+
+export const referralCaptureCookie = process.env.NODE_ENV === "production" ? "__Host-rtw-ref-capture" : "rtw-ref-capture-dev";

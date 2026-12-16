@@ -1,5 +1,6 @@
 "use client";
 
+import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { GAMEPLAY_VERSION, RaceToWinAudio, RaceToWinSimulation, TRACK_SEED, type DisplayMetrics, type LaneInputEvent } from "@/lib/game/race-to-win";
 import { RaceToWinWorld } from "@/lib/game/race-to-win/world";
@@ -74,15 +75,17 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
   const [officialOutcome, setOfficialOutcome] = useState<OfficialOutcome | null>(null);
   const [runNotice, setRunNotice] = useState<string | null>(null);
 
-  const [opportunities, setOpportunities] = useState<{remaining:number;resetAt:string;exempt:boolean} | null>(null);
+  const startKeyRef = useRef<string | null>(null);
+  const [opportunities, setOpportunities] = useState<{remaining:number;bonusRemaining:number;resetAt:string;exempt:boolean} | null>(null);
   const [opportunitiesError, setOpportunitiesError] = useState(false);
   const refreshOpportunities = useCallback(async () => {
     try {
-      const response = await fetch("/api/game-sessions/opportunities", { cache: "no-store", credentials: "same-origin" });
+      await claimPendingReferral();
+      const response = await fetch("/api/referrals/chances?game=race-to-win", { cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw new Error("unavailable");
-      const data = await response.json() as { remaining: number; resetAt: string; exempt: boolean };
-      if (!Number.isInteger(data.remaining) || data.remaining < 0 || data.remaining > 5 || !Number.isFinite(Date.parse(data.resetAt))) throw new Error("invalid");
-      setOpportunities({ remaining: data.remaining, resetAt: data.resetAt, exempt: data.exempt === true });
+      const data = await response.json() as { freeRemaining: number; bonusRemaining: number; resetAt: string };
+      if (!Number.isInteger(data.freeRemaining) || data.freeRemaining < 0 || data.freeRemaining > 5 || !Number.isSafeInteger(data.bonusRemaining) || data.bonusRemaining < 0 || !Number.isFinite(Date.parse(data.resetAt))) throw new Error("invalid");
+      setOpportunities({ remaining: data.freeRemaining, bonusRemaining: data.bonusRemaining, resetAt: data.resetAt, exempt: false });
       setOpportunitiesError(false);
     } catch { setOpportunitiesError(true); }
   }, []);
@@ -245,12 +248,16 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
         tick();
         return;
       }
-      const response = await fetch("/api/game-sessions/start", { method: "POST", credentials: "same-origin" });
+      const startKey = startKeyRef.current ?? crypto.randomUUID();
+      startKeyRef.current = startKey;
+      const response = await fetch("/api/game-sessions/start", { method: "POST", credentials: "same-origin", headers: { "x-rtw-start-id": startKey } });
+      if (response.status >= 400 && response.status < 500) startKeyRef.current = null;
       if (response.status === 401) { router.push(`${ROUTES.signIn}?next=${encodeURIComponent(ROUTES.raceToWinGame)}`); return; }
       if (response.status === 429) { await refreshOpportunities(); setRunNotice("No official races left this hour. Come back after the hourly reset."); setState("ready"); return; }
       if (response.status === 403) { router.push("/terms/accept"); return; }
       const session = response.ok ? parseOfficialSession(await readJson(response)) : null;
       if (!session || session.gameplayVersion !== GAMEPLAY_VERSION) throw new Error("session_rejected");
+      startKeyRef.current = null;
       // The database returns started_at as the time the session was created,
       // not a future countdown deadline. By the time HTTP returns it is
       // normally already in the past. Reject expired sessions instead, and
@@ -349,7 +356,7 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
     {screenState === "ready" ? <div className="rtw-ready-artwork" aria-hidden="true" /> : null}
     {!guest ? <MidrunHumanCheck sessionId={officialSessionId} running={screenState === "running"} onPauseChange={onHumanCheckPauseChange} onTimeout={handleHumanCheckTimeout} getResumeEvidence={getResumeEvidence} onVerified={onHumanCheckVerified} /> : null}
     {screenState === "running" ? <div className="rtw-hud" aria-label="Local display metrics; official result is validated by the server"><div className="rtw-hud-score"><span>SCORE</span><strong>{metrics.score.toLocaleString()}</strong></div><div><span>TIME</span><strong>{formatTime(metrics.elapsedSeconds)}</strong></div><div className="rtw-hud-distance"><span>DISTANCE</span><strong>{formatDistance(metrics.distanceMeters)}</strong></div></div> : null}
-    {screenState === "ready" ? <div className="rtw-overlay rtw-overlay--ready"><div className="rtw-menu-actions"><div className="rtw-play-wrap"><button type="button" className="rtw-action rtw-action--primary rtw-action--play-glass" disabled={!guest && Boolean(opportunitiesError || !opportunities || (opportunities.remaining === 0 && !opportunities.exempt))} onClick={() => void beginOfficialRun()}>{language === "es" ? "JUGAR" : "PLAY"}</button>{!guest ? <span className="rtw-play-count" aria-live="polite" aria-label={opportunities?.exempt ? "Test account with unlimited races" : opportunities ? `${opportunities.remaining} of 5 races remaining` : "Checking races remaining"}><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{opportunitiesError ? "—/5" : opportunities ? (opportunities.exempt ? "∞" : `${opportunities.remaining}/5`) : "…/5"}</span> : null}</div><span className="rtw-game-local-share"><ShareGameButton game="race-to-win" /></span><Link className="rtw-action rtw-action--placeholder rtw-scores-icon-button" href={ROUTES.scores} aria-label={language === "es" ? "Puntuaciones" : "Scores"} title={language === "es" ? "Puntuaciones" : "Scores"}><img src="/images/scores-trophy-gold-star.svg" alt="" aria-hidden="true" width="64" height="52" /></Link></div>{runNotice ? <p className="rtw-run-notice" role="status">{runNotice}</p> : null}{!guest && opportunitiesError ? <Link className="rtw-action rtw-action--placeholder" href="/support/access">{language === "es" ? "CONTACTAR SOPORTE · ERROR DE ACCESO" : "CONTACT SUPPORT · ACCESS ERROR"}</Link> : null}<div className="rtw-control-hints" aria-label="Game controls"><span><b>DESKTOP</b> A / D OR ARROW KEYS</span><span><b>MOBILE</b> SWIPE TO CHANGE LANES</span></div></div> : null}
+    {screenState === "ready" ? <div className="rtw-overlay rtw-overlay--ready"><div className="rtw-menu-actions"><div className="rtw-play-wrap"><button type="button" className="rtw-action rtw-action--primary rtw-action--play-glass" disabled={!guest && Boolean(opportunitiesError || !opportunities || (opportunities.remaining === 0 && opportunities.bonusRemaining === 0 && !opportunities.exempt))} onClick={() => void beginOfficialRun()}>{language === "es" ? "JUGAR" : "PLAY"}</button>{!guest ? <span className="rtw-play-count" aria-live="polite" aria-label={opportunities?.exempt ? "Test account with unlimited races" : opportunities ? `${opportunities.remaining} of 5 races remaining` : "Checking races remaining"}><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{opportunitiesError ? "—/5" : opportunities ? (opportunities.exempt ? "∞" : `${opportunities.remaining}/5`) : "…/5"}</span> : null}</div><span className="rtw-game-local-share"><ShareGameButton game="race-to-win" /></span><Link className="rtw-action rtw-action--placeholder rtw-scores-icon-button" href={ROUTES.scores} aria-label={language === "es" ? "Puntuaciones" : "Scores"} title={language === "es" ? "Puntuaciones" : "Scores"}><img src="/images/scores-trophy-gold-star.svg" alt="" aria-hidden="true" width="64" height="52" /></Link></div>{!guest && opportunities ? <p>FREE CHANCES: {opportunities.remaining}/5 · BONUS CHANCES: {opportunities.bonusRemaining}</p> : null}{runNotice ? <p className="rtw-run-notice" role="status">{runNotice}</p> : null}{!guest && opportunitiesError ? <Link className="rtw-action rtw-action--placeholder" href="/support/access">{language === "es" ? "CONTACTAR SOPORTE · ERROR DE ACCESO" : "CONTACT SUPPORT · ACCESS ERROR"}</Link> : null}<div className="rtw-control-hints" aria-label="Game controls"><span><b>DESKTOP</b> A / D OR ARROW KEYS</span><span><b>MOBILE</b> SWIPE TO CHANGE LANES</span></div></div> : null}
     {screenState === "starting" ? <div className="rtw-loading" role="status">{guest ? "PREPARING FREE TRIAL…" : "PREPARING OFFICIAL SESSION…"}</div> : null}
     {(screenState === "countdown" || (screenState === "running" && countdown === "GO")) && countdown ? <div className="rtw-countdown" aria-live="assertive">{countdown}</div> : null}
     {screenState === "finalizing" ? <div className="rtw-loading" role="status">VALIDATING RUN…</div> : null}

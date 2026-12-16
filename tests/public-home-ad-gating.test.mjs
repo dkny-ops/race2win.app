@@ -19,7 +19,7 @@ async function render({ enabled = true, consent, legacy = false, mobile = false,
     },
   };
   new Function("module", "exports", "require", "process", code)(compiled, compiled.exports, (name) => mocks[name] ?? require(name), { env: { PUBLIC_ADSTERRA_ENABLED: enabled ? "true" : "false" } });
-  return renderToStaticMarkup(await compiled.exports.default());
+  return renderToStaticMarkup(await compiled.exports.default({ searchParams: Promise.resolve({}) }));
 }
 
 test("ad code remains absent without opt-in, while disabled, or before legacy session cleanup", async () => {

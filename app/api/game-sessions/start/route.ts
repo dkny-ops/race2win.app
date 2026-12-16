@@ -60,12 +60,17 @@ export async function POST(request: Request) {
     // advisory transaction lock, which remains correct across server instances.
     const access = await recordCompetitionAccess(userId, "race-to-win", request);
     if (access !== "allowed") return NextResponse.json({ message: competitionAccessMessage(access), code: access }, { status: access === "unavailable" ? 503 : 403, headers: CACHE });
+    const startKey = request.headers.get("x-rtw-start-id");
+    if (!startKey || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(startKey)) return NextResponse.json({ message: "Invalid request." }, { status: 400, headers: CACHE });
     failureStage = "session_rpc";
-    const { data, error } = await createAdminClient().rpc("rtw_start_official_game_session_v3", {
+    const { data, error } = await createAdminClient().rpc("rtw_start_referral_session", {
       p_player_id: userId,
       p_game_slug: RACE_TO_WIN_GAME_SLUG,
       p_gameplay_version: GAMEPLAY_VERSION,
       p_seed: seedFromServer(),
+      p_request_id: startKey,
+      p_delay_seconds: randomInt(60, 101),
+      p_target: randomInt(0, 4),
     });
     if (error) {
       logSecurityEvent({ eventType: "game_session.start.failed", route: "/api/game-sessions/start", requestId, reason: "database_operation_failed", status: 503 });
@@ -92,15 +97,6 @@ export async function POST(request: Request) {
       !Number.isSafeInteger(Number(session.seed))
     ) {
       throw new Error("Unexpected official session response");
-    }
-    failureStage = "human_check_rpc";
-    const { data: created, error: creationError } = await createAdminClient().rpc("rtw_create_human_check", {
-      p_session_id: session.id, p_player_id: userId,
-      p_delay_seconds: randomInt(60, 101), p_target: randomInt(0, 4),
-    });
-    if (creationError || created !== true) {
-      logSecurityEvent({ eventType: "game_session.start.failed", route: "/api/game-sessions/start", requestId, reason: "database_operation_failed", status: 503 });
-      throw new Error("challenge_unavailable");
     }
     return NextResponse.json({
       sessionId: session.id,

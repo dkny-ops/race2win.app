@@ -8,7 +8,10 @@ const smallMobile = `<script>\n  atOptions = {\n    'key' : '95e7a687e4dd94e9002
 const social = `<script data-cfasync="false" src="https://bauval.org/14/ccdda1c9edab615458fc5b1cc4ddadc7"></script>`;
 const oldAuthCookie = /^(?:sb-[A-Za-z0-9_-]+-auth-token(?:-[A-Za-z0-9_-]+)?(?:\.\d+)?|__Host-rtw-auth(?:-[A-Za-z0-9_-]+)?(?:\.\d+)?|__Host-rtw-otp-(?:email|next)|rtw_otp_email|rtw_otp_next)$/;
 
-export default async function PublicHome() {
+export default async function PublicHome({ searchParams }: { searchParams: Promise<{ ref?: string | string[] }> }) {
+  const candidate = (await searchParams).ref;
+  const referral = typeof candidate === "string" && /^[A-Za-z0-9_-]{32}$/.test(candidate) ? candidate : undefined;
+  const playOrigin = process.env.NODE_ENV === "development" ? "http://localhost:3000" : "https://play.racetowin.app";
   const enabled = process.env.PUBLIC_ADSTERRA_ENABLED === "true";
   const cookieStore = await cookies();
   const requestHeaders = await headers();
@@ -23,5 +26,5 @@ export default async function PublicHome() {
   const topAdSlot = showAds ? <div className="public-home-small-ad" aria-label="Advertisement" dangerouslySetInnerHTML={{ __html: isMobile ? smallMobile : smallDesktop }} /> : null;
   const prizeAdSlot = showAds ? <div className="public-home-ad" aria-label="Advertisement" dangerouslySetInnerHTML={{ __html: isMobile ? mobile : desktop }} /> : null;
   const choices = enabled ? <details className="public-home-consent" aria-label="Advertising choices" open={needsChoice}><summary>Privacy &amp; Ad Choices</summary><p>Adsterra may use cookies and similar technologies to display and measure advertising. You can change your advertising preference at any time. <a href="/legal/privacy">Privacy policy</a></p><form action="/api/ad-consent" method="post">{!automatic || consent === "no" ? <button type="submit" name="choice" value="yes">Allow advertising</button> : null}<button type="submit" name="choice" value="no">Reject advertising</button></form>{oldSessionPresent && consent === "yes" ? <p>Previous sign-in cookies are being removed. Refresh this page to continue.</p> : null}</details> : null;
-  return <><span hidden data-ad-status={adStatus} />{needsChoice ? choices : null}<LocalizedHome username={null} authenticated={false} owner={false} playHref="https://play.racetowin.app/games/race-to-win" publicHome topAdSlot={topAdSlot} prizeAdSlot={prizeAdSlot} adSlot={adSlot} />{!needsChoice ? choices : null}{showAds ? <div dangerouslySetInnerHTML={{ __html: social }} /> : null}</>;
+  return <><span hidden data-ad-status={adStatus} />{needsChoice ? choices : null}<LocalizedHome username={null} authenticated={false} owner={false} playHref={`${playOrigin}/games/race-to-win`} playOrigin={playOrigin} publicHome referral={referral} topAdSlot={topAdSlot} prizeAdSlot={prizeAdSlot} adSlot={adSlot} />{!needsChoice ? choices : null}{showAds ? <div dangerouslySetInnerHTML={{ __html: social }} /> : null}</>;
 }

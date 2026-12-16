@@ -1,0 +1,30 @@
+"use client";
+import { useEffect, useState } from "react";
+import { claimPendingReferral } from "@/lib/game/referral-claim-client";
+
+type Chances = { freeRemaining: number; bonusRemaining: number };
+export function ReferralChances({ game }: { game: "race-to-win" | "flappy-race" | "jumping-race" }) {
+  const [chances, setChances] = useState<Chances | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        await claimPendingReferral();
+        const response = await fetch(`/api/referrals/chances?game=${encodeURIComponent(game)}`, { cache: "no-store", credentials: "same-origin", signal: controller.signal });
+        if (!response.ok) { if (alive) setChances(null); return; }
+        const data: unknown = await response.json();
+        if (!data || typeof data !== "object" || !("freeRemaining" in data) || !("bonusRemaining" in data) ||
+          typeof data.freeRemaining !== "number" || !Number.isInteger(data.freeRemaining) || data.freeRemaining < 0 || data.freeRemaining > 5 ||
+          typeof data.bonusRemaining !== "number" || !Number.isSafeInteger(data.bonusRemaining) || data.bonusRemaining < 0) {
+          if (alive) setChances(null); return;
+        }
+        if (alive) setChances({ freeRemaining: data.freeRemaining, bonusRemaining: data.bonusRemaining });
+      } catch { if (alive) setChances(null); }
+    }
+    void refresh();
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 15000);
+    return () => { alive = false; controller.abort(); window.clearInterval(timer); };
+  }, [game]);
+  return chances ? <p aria-live="polite">FREE CHANCES: {chances.freeRemaining}/5 · BONUS CHANCES: {chances.bonusRemaining}</p> : null;
+}

@@ -156,7 +156,12 @@ test("new mutation routes use the bounded parser and database-backed rate gate",
   for (const route of routes.slice(0, 2)) assert.match(route, /consumeCompetitionActionRateLimit/);
 
   const startRoute = await readFile(new URL("app/api/game-sessions/start/route.ts", root), "utf8");
-  assert.match(startRoute, /rtw_start_official_game_session/);
+  assert.match(startRoute, /rtw_start_referral_session/);
+  assert.match(startRoute, /p_request_id: startKey/);
+  const referralStart = await readFile(new URL("supabase/migrations/20261216124516_referral_rtw_start.sql", root), "utf8");
+  assert.match(referralStart, /pg_advisory_xact_lock/);
+  assert.match(referralStart, /rtw_create_human_check/);
+  assert.match(referralStart, /referral_game_consume/);
   assert.doesNotMatch(startRoute, /\.from\("game_sessions"\)\s*\.insert/);
 });
 
