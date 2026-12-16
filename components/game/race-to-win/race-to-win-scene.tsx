@@ -1,6 +1,7 @@
 "use client";
 
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
+import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { ShareBonusPrompt } from "../share-bonus-prompt";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { GAMEPLAY_VERSION, RaceToWinAudio, RaceToWinSimulation, TRACK_SEED, type DisplayMetrics, type LaneInputEvent } from "@/lib/game/race-to-win";
@@ -111,9 +112,9 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
     setCountdown(null); setOfficialOutcome(null); setRunNotice(null); setState("ready");
   }, [cancelCheckpointRetries, cancelCountdown, cancelGameOverReturn, setState]);
 
-  const scheduleGameOverReturn = useCallback(() => {
+  const scheduleGameOverReturn = useCallback((completedCount: number | null = null) => {
     cancelGameOverReturn();
-    gameOverTimerRef.current = window.setTimeout(() => { gameOverTimerRef.current = null; if (screenStateRef.current === "crashed" || screenStateRef.current === "finalize-failed") returnToStartScreen(); }, 3_000);
+    gameOverTimerRef.current = window.setTimeout(() => { gameOverTimerRef.current = null; if (screenStateRef.current !== "crashed") return; if (completedCount !== null && completedCount >= 2) window.location.assign(gameCycleHomeUrl()); else returnToStartScreen(); }, 3_000);
   }, [cancelGameOverReturn, returnToStartScreen]);
 
   const onHumanCheckPauseChange = useCallback((paused: boolean) => { humanCheckPausedRef.current = paused; }, []);
@@ -191,11 +192,12 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
       if (!outcome) throw new Error(failureStatus ? `finalize_http_${failureStatus}${failureRequestId ? ` [Ref: ${failureRequestId}]` : ""}` : "finalize_network_or_response");
       // Notify any ranking visible in this tab; server responses remain authoritative.
       window.dispatchEvent(new Event("rtw:score-verified"));
-      setOfficialOutcome(outcome); setRunNotice(null); setState("crashed");
+      const completedCount = recordCompletedRun("race-to-win", session.sessionId);
+      setOfficialOutcome(outcome); setRunNotice(null); setState("crashed"); scheduleGameOverReturn(completedCount);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "unknown";
       setOfficialOutcome(null); setRunNotice(`No official score was recorded (${reason}). Please check your connection and try another race.`); setState("finalize-failed");
-    } finally { finalizingRef.current = false; scheduleGameOverReturn(); }
+    } finally { finalizingRef.current = false; }
   }, [cancelCheckpointRetries, scheduleGameOverReturn, setState]);
 
   const handleHumanCheckTimeout = useCallback(async () => {
@@ -336,7 +338,7 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
       world.update(snapshot, deltaMs / 1_000);
       if (now - lastHudUpdateAt >= 90 || snapshot.state === "crashed") { setMetrics(snapshot.metrics); lastHudUpdateAt = now; }
       if (screenStateRef.current === "running" && !humanCheckPausedRef.current) submitReachedCheckpoints(snapshot.metrics.score);
-      if (snapshot.state === "crashed" && screenStateRef.current === "running") { audioRef.current?.play("collision", { volume: 0.7 }); if (guest) { setState("crashed"); scheduleGameOverReturn(); } else void finalizeOfficialRun(); }
+      if (snapshot.state === "crashed" && screenStateRef.current === "running") { audioRef.current?.play("collision", { volume: 0.7 }); if (guest) { setState("crashed"); scheduleGameOverReturn(recordCompletedRun("race-to-win", crypto.randomUUID())); } else void finalizeOfficialRun(); }
       animationFrameRef.current = window.requestAnimationFrame(frame);
     };
     animationFrameRef.current = window.requestAnimationFrame(frame);

@@ -1,5 +1,6 @@
 "use client";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
+import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { ShareBonusPrompt } from "./share-bonus-prompt";
 import { TurnstileScript, TurnstileWidget } from "@/app/sign-in/turnstile-widget";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -188,6 +189,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
   const engine = useRef<FlappyState>(initialFlappy(0));
   const inputs = useRef<number[]>([]);
   const official = useRef<FlappySession | null>(null);
+  const practiceRun = useRef("");
   const running = useRef(false), busy = useRef(false), origin = useRef(0), nextCheckpoint = useRef(300);
   const pendingFlap = useRef(false), mounted = useRef(true), lastFrame = useRef(0), renderedCountdown = useRef<number | null>(null);
   const renderedScore = useRef(0);
@@ -289,6 +291,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
       // Turnstile paused for replay-only, review-held scoring diagnostic.
       // Guest runs are local practice only: no session, API writes, or official score.
       const seed = session ? session.seed : Math.floor(Math.random() * 2147483647);
+      practiceRun.current = crypto.randomUUID();
       engine.current = initialFlappy(seed); inputs.current = []; pendingFlap.current = false;
       nextCheckpoint.current = 300;
       origin.current = session ? performance.now() + (Date.parse(session.startsAt) - Date.parse(session.serverNow)) : performance.now() + 3000;
@@ -494,14 +497,16 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
     return () => window.clearTimeout(timer);
   }, [autoReplay]);
   useEffect(() => {
-    if (!["over","rejected"].includes(status)) return;
+    if (status !== "over") return;
+    const completedCount = recordCompletedRun("flappy-race", official.current?.sessionId ?? practiceRun.current);
     const timer = window.setTimeout(() => {
+      if (completedCount !== null && completedCount >= 2) { window.location.assign(gameCycleHomeUrl()); return; }
       running.current=false; official.current=null; pendingFlap.current=false;
       engine.current=initialFlappy(0); inputs.current=[];
       setExpanded(false);renderedScore.current=0;setScore(0);setCountdown(null);setResult(null);setStatus("ready");
       setFinalProof(null); setFinalProofToken(null);
       if (authenticated) { setPregame(null); setPregameToken(null); setPregameReset(n => n + 1); }
-    },5000);
+    },3000);
     return () => window.clearTimeout(timer);
   },[status,authenticated]);
   useEffect(() => {

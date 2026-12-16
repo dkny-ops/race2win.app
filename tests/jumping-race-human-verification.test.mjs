@@ -56,7 +56,8 @@ test("Jumping Race requires an independent final human proof before an official 
   assert.doesNotMatch(game, /Checking final human verification/);
   assert.doesNotMatch(game, /VERIFYING OFFICIAL SESSION/);
   assert.match(game, /Successful verification and review status are intentionally silent/);
-  assert.match(game, /finishOfficial\(run\)\.finally\(returnToStart\)/);
+  assert.match(game, /finishOfficial\(run\)\.then\(saved => \{ if \(!mounted\.current\) return; if \(saved\) returnToStart/);
+  assert.match(game, /else setEndPhase\("failed"\)/);
 });
 
 test("Final verification migrations remain financial-data free and service-only", () => {

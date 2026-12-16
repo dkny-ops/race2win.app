@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShareGameButton } from "./share-game-button";
 import { ReferralChances } from "./referral-chances";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
+import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { claimGameAudio, releaseGameAudio } from "@/components/layout/site-audio";
 import { TurnstileScript } from "@/app/sign-in/turnstile-widget";
 import {
@@ -285,9 +286,11 @@ export function JumpingRaceGame() {
   const music = useRef<HTMLAudioElement | null>(null);
   const countdownTimers = useRef<number[]>([]);
   const gameOverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(false);
   const keys = useRef(new Set<string>());
   const pointers = useRef(new Map<number, { origin: number; direction: -1 | 0 | 1 }>());
   const [status, setStatus] = useState<"ready" | "countdown" | "playing" | "over">("ready");
+  const [endPhase, setEndPhase] = useState<"idle" | "pending" | "complete" | "failed">("idle");
   const [countdown, setCountdown] = useState<3 | 2 | 1 | null>(null);
   const [score, setScore] = useState(0);
   const [officialNotice, setOfficialNotice] = useState("");
@@ -410,13 +413,17 @@ export function JumpingRaceGame() {
     };
   }, [musicIsAllowed]);
 
-  useEffect(() => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+    mounted.current = false;
     if (gameOverTimer.current !== null) clearTimeout(gameOverTimer.current);
     clearCountdownTimers();
     const soundtrack = music.current;
     soundtrack?.pause();
     if (soundtrack) releaseGameAudio("jumping", soundtrack);
     music.current = null;
+    };
   }, [clearCountdownTimers]);
 
   const flush = useCallback((run: NonNullable<typeof official.current>) => {
@@ -438,7 +445,7 @@ export function JumpingRaceGame() {
   const finishOfficial = useCallback(async (run: NonNullable<typeof official.current>) => {
     flush(run);
     await run.queue;
-    if (run.failed) { setOfficialNotice("Official score not saved: checkpoint verification failed."); return; }
+    if (run.failed) { setOfficialNotice("Official score not saved: checkpoint verification failed."); return false; }
     try {
       // The post-run challenge is intentionally outside the live Canvas loop.
       // Its fresh server nonce makes a captured START token insufficient to
@@ -456,7 +463,7 @@ export function JumpingRaceGame() {
       );
       if (!challengeResponse.ok || !humanVerified) {
         setOfficialNotice("Official score not saved: final human verification was not completed.");
-        return;
+        return false;
       }
       const response = await fetch("/api/jumping-race/finalize", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -468,10 +475,12 @@ export function JumpingRaceGame() {
       // A real rejection remains visible after returning to READY.
       if (response.ok && (result.result?.result_status === "verified" || result.result?.result_status === "pending_review")) {
         setOfficialNotice("");
+        return true;
       } else {
         setOfficialNotice("Score not verified: " + (result.message ?? "Review required"));
+        return false;
       }
-    } catch { setOfficialNotice("Unable to finalize official run."); }
+    } catch { setOfficialNotice("Unable to finalize official run."); return false; }
   }, [flush, verifyOfficialHuman]);
 
   const releaseControls = useCallback(() => {
@@ -487,6 +496,7 @@ export function JumpingRaceGame() {
   const start = useCallback(async () => {
     if (starting) return;
     setStarting(true);
+    setEndPhase("idle");
     if (gameOverTimer.current !== null) { clearTimeout(gameOverTimer.current); gameOverTimer.current = null; }
     setOfficialNotice("");
     clearCountdownTimers();
@@ -628,22 +638,25 @@ export function JumpingRaceGame() {
             });
           } catch { /* Browser performance diagnostics must never block Game Over or score submission. */ }
           setStatus("over");
+          setEndPhase("pending");
           // An official run stays on its Game Over screen until its final,
           // session-bound human proof and server finalization have settled.
           // Returning to READY earlier would let the player start over while
           // the original session was still active, which is both confusing
           // and unsafe under the one-active-session rule.
-          const returnToStart = () => {
+          const returnToStart = (completedCount: number | null) => {
+            setEndPhase("complete");
             gameOverTimer.current = setTimeout(() => {
-              setStatus("ready");
               gameOverTimer.current = null;
-            }, 5000);
+              if (completedCount !== null && completedCount >= 2) window.location.assign(gameCycleHomeUrl());
+              else { setEndPhase("idle"); setStatus("ready"); }
+            }, 3000);
           };
           const run = official.current;
           if (run) {
-            void finishOfficial(run).finally(returnToStart);
+            void finishOfficial(run).then(saved => { if (!mounted.current) return; if (saved) returnToStart(recordCompletedRun("jumping-race", run.id)); else setEndPhase("failed"); });
           } else {
-            returnToStart();
+            returnToStart(recordCompletedRun("jumping-race", crypto.randomUUID()));
           }
         }
       } else {
@@ -686,7 +699,7 @@ export function JumpingRaceGame() {
       <canvas ref={canvas} width={W} height={H} aria-label="Jumping Race: move left, right and jump" style={active ? { width: "100%", flex: "1 1 0", minHeight: 0, objectFit: "contain", display: "block" } : { width: "100%", height: "auto", display: "block", border: "2px solid #5260a8", borderRadius: 14, background: "#151943" }} />
       {countdown !== null ? <div aria-live="assertive" aria-label={`Race starts in ${countdown}`} style={{ position: "fixed", inset: 0, zIndex: 1, display: "grid", placeItems: "center", pointerEvents: "none", color: "#fff", fontSize: "clamp(7rem, 28vw, 18rem)", fontWeight: 900, fontStyle: "italic", textShadow: "0 0 18px #30dfff, 0 0 54px #5260ff" }}>{countdown}</div> : null}
       {humanCheck ? <div aria-live="polite" style={{ position: "fixed", inset: 0, zIndex: 2, display: "grid", placeItems: "center", pointerEvents: "none" }}><div style={{ pointerEvents: "auto" }}><div ref={humanCheckContainer} /><TurnstileScript onReady={() => setHumanCheckReady(true)} onError={() => { humanCheckResolver.current?.(false); humanCheckResolver.current = null; setHumanCheck(null); }} /></div></div> : null}
-      {status === "over" ? <div role="status" aria-live="assertive" style={{ position: "fixed", inset: 0, zIndex: 3, background: "rgba(4,7,26,.8)", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 16, pointerEvents: "none", color: "#fff", textAlign: "center", padding: 24 }}><strong style={{ fontSize: "clamp(2.5rem, 9vw, 5rem)" }}>GAME OVER</strong><strong style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>SCORE: {score}</strong></div> : null}
+      {status === "over" ? <div role="status" aria-live="assertive" style={{ position: "fixed", inset: 0, zIndex: 3, background: "rgba(4,7,26,.8)", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 16, pointerEvents: endPhase === "pending" ? "none" : "auto", color: "#fff", textAlign: "center", padding: 24 }}><strong style={{ fontSize: "clamp(2.5rem, 9vw, 5rem)" }}>GAME OVER</strong><strong style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>SCORE: {score}</strong>{endPhase === "complete" ? <button type="button" className="button button--primary" onClick={() => void start()}>PLAY AGAIN</button> : null}{endPhase === "failed" ? <><p>{officialNotice}</p><button type="button" className="button button--primary" onClick={() => { setEndPhase("idle"); setStatus("ready"); }}>RETURN TO START</button></> : null}</div> : null}
       {active ? null : (
         <>
           <div style={{ margin: "1rem 0", display: "flex", justifyContent: "center", gap: ".75rem", flexWrap: "wrap" }}><button type="button" className="button button--primary" onClick={() => void start()} disabled={starting || runnerAssetState === "loading"}>{runnerAssetState === "loading" ? "LOADING RUNNER..." : starting ? "CONNECTING..." : "PLAY"}</button><Link className="button button--secondary" href="/games/jumping-race/scores#leaderboard">LEADERBOARD</Link><ShareGameButton game="jumping-race" /></div>

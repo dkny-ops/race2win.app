@@ -1,5 +1,6 @@
 import { LocalizedHome } from "@/components/marketing/localized-home";
 import { cookies, headers } from "next/headers";
+import { HomeCycle } from "./home-cycle";
 
 const desktop = `<script>\n  atOptions = {\n    'key' : '20fdc8466532d667caf530613bd017bb',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script src="https://bauval.org/22/20fdc8466532d667caf530613bd017bb"></script>`;
 const mobile = `<script>\n  atOptions = {\n    'key' : '65b7d9f72d18a20dc7345201dc2ef23e',\n    'format' : 'iframe',\n    'height' : 250,\n    'width' : 300,\n    'params' : {}\n  };\n</script>\n<script src="https://bauval.org/22/65b7d9f72d18a20dc7345201dc2ef23e"></script>`;
@@ -26,5 +27,5 @@ export default async function PublicHome({ searchParams }: { searchParams: Promi
   const topAdSlot = showAds ? <div className="public-home-small-ad" aria-label="Advertisement" dangerouslySetInnerHTML={{ __html: isMobile ? smallMobile : smallDesktop }} /> : null;
   const prizeAdSlot = showAds ? <div className="public-home-ad" aria-label="Advertisement" dangerouslySetInnerHTML={{ __html: isMobile ? mobile : desktop }} /> : null;
   const choices = enabled ? <details className="public-home-consent" aria-label="Advertising choices" open={needsChoice}><summary>Privacy &amp; Ad Choices</summary><p>Adsterra may use cookies and similar technologies to display and measure advertising. You can change your advertising preference at any time. <a href="/legal/privacy">Privacy policy</a></p><form action="/api/ad-consent" method="post">{!automatic || consent === "no" ? <button type="submit" name="choice" value="yes">Allow advertising</button> : null}<button type="submit" name="choice" value="no">Reject advertising</button></form>{oldSessionPresent && consent === "yes" ? <p>Previous sign-in cookies are being removed. Refresh this page to continue.</p> : null}</details> : null;
-  return <><span hidden data-ad-status={adStatus} />{needsChoice ? choices : null}<LocalizedHome username={null} authenticated={false} owner={false} playHref={`${playOrigin}/games/race-to-win`} playOrigin={playOrigin} publicHome referral={referral} topAdSlot={topAdSlot} prizeAdSlot={prizeAdSlot} adSlot={adSlot} />{!needsChoice ? choices : null}{showAds ? <div dangerouslySetInnerHTML={{ __html: social }} /> : null}</>;
+  return <><HomeCycle /><span hidden data-ad-status={adStatus} />{needsChoice ? choices : null}<LocalizedHome username={null} authenticated={false} owner={false} playHref={`${playOrigin}/games/race-to-win`} playOrigin={playOrigin} publicHome referral={referral} topAdSlot={topAdSlot} prizeAdSlot={prizeAdSlot} adSlot={adSlot} />{!needsChoice ? choices : null}{showAds ? <div dangerouslySetInnerHTML={{ __html: social }} /> : null}</>;
 }

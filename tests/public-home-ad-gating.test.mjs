@@ -12,6 +12,7 @@ async function render({ enabled = true, consent, legacy = false, mobile = false,
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const compiled = { exports: {} };
   const mocks = {
+    "./home-cycle": { HomeCycle: () => null },
     "@/components/marketing/localized-home": { LocalizedHome: ({ adSlot }) => React.createElement("main", null, adSlot) },
     "next/headers": {
       cookies: async () => ({ get: () => consent ? { value: consent } : undefined, getAll: () => legacy ? [{ name: "sb-project-auth-token.0" }] : [] }),
