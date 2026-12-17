@@ -8,7 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getVerifiedUserContext } from "@/lib/supabase/server";
 import { isGameAccessHeld } from "@/lib/security/auth-401-review";
 import { FLAPPY_COMPETITION_ENABLED } from "./activation";
-import { FLAPPY_VERSION, MAX_TICKS, parseFlaps, replayFlappy } from "./engine";
+import { FLAPPY_VERSION as LEGACY_VERSION, MAX_TICKS, parseFlaps, replayFlappy } from "./engine";
+import { FLAPPY_V2_VERSION as FLAPPY_VERSION, replayFlappyV2 } from "./engine-v2";
 type Action = "start" | "checkpoint" | "finalize";
 type Deps = { access: (player: string) => Promise<"allowed" | "review_required" | "terms_required">; enabled: boolean; user: () => Promise<string | null>; admin: typeof createAdminClient; now: () => number; verify?: typeof verifyTurnstileToken; configuration?: typeof getTurnstileWidgetConfiguration };
 export async function flappyPlayerAccess(player: string): Promise<"allowed" | "review_required" | "terms_required"> {
@@ -44,6 +45,8 @@ export async function handleFlappy(action: Action, request: Request, deps: Deps 
     if (access !== "allowed") return reject(action, 403, access);
     let verifiedPreflightNonce: string | null = null;
     if (action === "start") {
+      // Stale browser builds must refresh before a session or ticket is created.
+      if (request.headers.get("x-flappy-version") !== FLAPPY_VERSION) return reject(action, 409, "client_refresh_required");
       if (!deps.configuration?.("midrun_human_check")) return reject(action, 503, "verification_unavailable");
       const preflight = await readBoundedJson(request, 4096);
       if (!preflight || typeof preflight !== "object" || Array.isArray(preflight) ||
@@ -80,7 +83,7 @@ export async function handleFlappy(action: Action, request: Request, deps: Deps 
     if (!inputs) return reject(action, 400, "invalid_inputs");
     const { data: session, error: readError } = await admin.rpc("flappy_read_session", { p_player: player, p_session: b.sessionId });
     if (readError || !session) return reject(action, 404, "session_unavailable");
-    if (session.version !== FLAPPY_VERSION) return reject(action, 409, "version");
+    if (session.version !== FLAPPY_VERSION && session.version !== LEGACY_VERSION) return reject(action, 409, "version");
     const digest = flapDigest(inputs);
     if (session.status === "finalized") {
       if (action !== "finalize" || session.digest !== digest || session.tick !== b.throughTick) return reject(action, 409, "finalize_conflict");
@@ -96,7 +99,7 @@ export async function handleFlappy(action: Action, request: Request, deps: Deps 
         previous.some((value, index) => value !== inputs[index]) ||
         inputs.slice(previous.length).some(tick => tick < session.tick) ||
         b.throughTick < session.tick) return reject(action, 409, "checkpoint_conflict");
-    const replay = replayFlappy(Number(session.seed), inputs, b.throughTick);
+    const replay = (session.version === LEGACY_VERSION ? replayFlappy : replayFlappyV2)(Number(session.seed), inputs, b.throughTick);
     if (!replay || (action === "checkpoint" && replay.dead) || (action === "finalize" && !replay.dead) ||
         replay.tick !== b.throughTick) return reject(action, 409, "replay_rejected");
     const { data, error } = await admin.rpc("flappy_record_evidence", {

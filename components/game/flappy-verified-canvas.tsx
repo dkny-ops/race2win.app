@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link";
 import { ShareGameButton } from "./share-game-button";
 import { AudioPlayer } from "@/components/layout/site-audio";
-import { initialFlappy, stepFlappy, MAX_TICKS, MAX_INPUTS, MIN_FLAP_TICKS, flappyGapHalf, type FlappyState } from "@/lib/game/flappy/engine";
+import { MAX_TICKS, MAX_INPUTS, MIN_FLAP_TICKS, type FlappyState } from "@/lib/game/flappy/engine";
+import { initialFlappyV2 as initialFlappy, stepFlappyV2 as stepFlappy, flappyV2Difficulty } from "@/lib/game/flappy/engine-v2";
 import { FLAPPY_COMPETITION_ENABLED } from "@/lib/game/flappy/activation";
 import { FlappyOfficialError, prepareFlappyOfficial, prepareFlappyFinalProof, completeFlappyFinalProof, readFlappyAvailability, startFlappyOfficial, checkpointFlappyOfficial, finalizeFlappyOfficial, type FlappyPreflight, type FlappyFinalProof, type FlappySession, type FlappyResult } from "@/lib/game/flappy/official-client";
 import { FlappyPerformanceDiagnostics, flappyDiagnosticsEnabled } from "@/lib/game/flappy/performance-diagnostics";
@@ -405,7 +406,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
         if(forest) ctx.drawImage(forest,0,0);
         else { ctx.fillStyle="#275d4d";ctx.fillRect(0,0,360,480); }
         for(const p of g.pipes){
-          const gapHalf=flappyGapHalf(g.tick);
+          const gapHalf=flappyV2Difficulty(g.tick).gapHalf;
           const x=p.x/100, top=(p.gap-gapHalf)/100, bottom=(p.gap+gapHalf)/100;
           const trunk=(y: number,h: number,capY: number,lower=false)=>{
             if(obstacleBody.current && obstacleCap.current && h>0){

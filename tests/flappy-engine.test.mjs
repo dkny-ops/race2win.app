@@ -8,7 +8,7 @@ function load(path, imports = {}, turnstile = null) {
   const source = readFileSync(new URL("../"+path, import.meta.url),"utf8");
   const loadedModule = { exports:{} };
   const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  new Function("module","exports","require",code)(loadedModule,loadedModule.exports,name=>name in imports?imports[name]:name==="@/lib/security/turnstile"?{getTurnstileWidgetConfiguration:()=>turnstile,verifyTurnstileToken:async()=>({status:"verified"})}:require(name));
+  new Function("module","exports","require",code)(loadedModule,loadedModule.exports,name=>name in imports?imports[name]:name==="./engine-v2"?load("lib/game/flappy/engine-v2.ts",{"./engine":e}):name==="@/lib/security/turnstile"?{getTurnstileWidgetConfiguration:()=>turnstile,verifyTurnstileToken:async()=>({status:"verified"})}:require(name));
   return loadedModule.exports;
 }
 const e=load("lib/game/flappy/engine.ts");
@@ -97,7 +97,12 @@ const flappyImports={
  "./activation":{FLAPPY_COMPETITION_ENABLED:false},"./engine":e,
 };
 const api=load("lib/game/flappy/server.ts",flappyImports,{siteKey:"test-site-key"});
-function req(body){return new Request("https://test/api",{method:"POST",headers:{origin:"https://test","Content-Type":"application/json"},body:JSON.stringify(body)});}
+function req(body){return new Request("https://test/api",{method:"POST",headers:{origin:"https://test","Content-Type":"application/json","X-Flappy-Version":"flappy-v2"},body:JSON.stringify(body)});}
+test("stale clients cannot consume a ticket or start a legacy session",async()=>{
+ const request=new Request("https://test/api",{method:"POST",headers:{origin:"https://test","Content-Type":"application/json"},body:"{}"});
+ const response=await api.handleFlappy("start",request,{enabled:true,user:async()=>"verified",access:async()=>"allowed",admin:()=>assert.fail("stale client reached database"),now:Date.now});
+ assert.equal(response.status,409);assert.equal((await response.json()).code,"client_refresh_required");
+});
 test("official endpoints remain locked by reviewed code and require live identity",async()=>{
   const db=()=>assert.fail("closed endpoint must not access DB");
   assert.equal((await api.handleFlappy("start",req({token:"test-token"}),{access:async()=>"allowed",enabled:false,user:async()=>null,admin:db,now:Date.now})).status,401);

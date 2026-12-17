@@ -1,5 +1,6 @@
 "use client";
-import { FLAPPY_VERSION, type FlappyState, MAX_INPUTS } from "./engine";
+import { type FlappyState, MAX_INPUTS } from "./engine";
+import { FLAPPY_V2_VERSION as FLAPPY_VERSION } from "./engine-v2";
 import { parseFlappyAvailability, type FlappyAvailability } from "./availability";
 import type { FlappyCheckConfiguration } from "./invisible-verification";
 export type FlappySession = { sessionId: string; seed: number; version: string; startsAt: string; serverNow: string; expiresAt: string; turnstile?: FlappyCheckConfiguration };
@@ -14,7 +15,7 @@ async function request(url: string, body?: unknown) {
   try { response = await fetch(url, {
     signal: AbortSignal.timeout(10_000),
     method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store",
-    headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { "Content-Type": "application/json", ...(url.endsWith("/start") ? { "X-Flappy-Version": FLAPPY_VERSION } : {}) }, body: body === undefined ? undefined : JSON.stringify(body),
   }); } catch { throw new FlappyOfficialError("connection_error"); }
   if (!response.ok) {
     let code = "service_unavailable";
