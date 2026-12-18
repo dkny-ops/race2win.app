@@ -10,7 +10,7 @@ function load(path, imports = {}) {
  return m.exports;
 }
 const availability = load("lib/game/flappy/availability.ts");
-const client = load("lib/game/flappy/official-client.ts", { "./engine": {}, "./engine-v4": { FLAPPY_V4_VERSION: "flappy-v4" }, "./availability": availability });
+const client = load("lib/game/flappy/official-client.ts", { "./engine": {}, "./engine-v5": { FLAPPY_V5_VERSION: "flappy-v5" }, "./availability": availability });
 test("availability transport validates server data and distinguishes network, auth, limit, active and server failures", async () => {
  const original = globalThis.fetch;
  try {
