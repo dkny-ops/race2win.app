@@ -2195,6 +2195,24 @@ body:has(.flappy-game-page) .site-footer{
   border-radius: 20px;
 }
 
+/* Match the Flappy Home card without changing the control layout. */
+.flappy-game-page .flappy-score-button,
+.flappy-game-page .flappy-start-actions > .button,
+.flappy-game-page .flappy-start-actions .rtw-game-local-share > *,
+.flappy-game-page .flappy-bottom-help {
+  border-color: #74ffa7;
+  background: linear-gradient(180deg, #096e45, #052a23);
+  box-shadow: 0 0 15px #20e47c65;
+  color: #fff;
+}
+.flappy-game-page .flappy-score-button:hover,
+.flappy-game-page .flappy-start-actions > .button:hover,
+.flappy-game-page .flappy-start-actions .rtw-game-local-share:hover > *,
+.flappy-game-page .flappy-bottom-help:hover {
+  border-color: #a6ffcb;
+  box-shadow: 0 0 22px #20e47c90;
+}
+
 /* Shared desktop header button style: RULES, FAQ, SETTINGS, SHARE, player and LOGOUT. */
 @media (min-width: 981px) {
   .site-header .desktop-nav > a:not(.game-desktop-back-home),
