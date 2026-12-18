@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { ShareGameButton } from "./share-game-button";
-import { ReferralChances } from "./referral-chances";
+import { useReferralChances } from "./referral-chances";
+import { ShareBonusPrompt } from "./share-bonus-prompt";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { claimGameAudio, releaseGameAudio } from "@/components/layout/site-audio";
@@ -296,6 +297,7 @@ export function JumpingRaceGame() {
   const [officialNotice, setOfficialNotice] = useState("");
   const official = useRef<{ id: string; index: number; step: number; lastDirection: -1 | 0 | 1; pending: { step: number; direction: -1 | 0 | 1; jump: boolean }[]; queue: Promise<void>; failed: boolean } | null>(null);
   const [starting, setStarting] = useState(false);
+  const chances = useReferralChances("jumping-race", status === "ready" && !starting);
   const [runnerAssetState, setRunnerAssetState] = useState<"loading" | "ready" | "fallback">("loading");
   const humanCheckContainer = useRef<HTMLDivElement>(null);
   const humanCheckResolver = useRef<((verified: boolean) => void) | null>(null);
@@ -719,8 +721,8 @@ export function JumpingRaceGame() {
       {status === "over" ? <div role="status" aria-live="assertive" style={{ position: "fixed", inset: 0, zIndex: 3, background: "rgba(4,7,26,.8)", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 16, pointerEvents: endPhase === "pending" ? "none" : "auto", color: "#fff", textAlign: "center", padding: 24 }}><strong style={{ fontSize: "clamp(2.5rem, 9vw, 5rem)" }}>GAME OVER</strong><strong style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>SCORE: {score}</strong>{endPhase === "complete" ? <button type="button" className="button button--primary" onClick={() => void start()}>PLAY AGAIN</button> : null}{endPhase === "failed" ? <><p>{officialNotice}</p><button type="button" className="button button--primary" onClick={() => { setEndPhase("idle"); setStatus("ready"); }}>RETURN TO START</button></> : null}</div> : null}
       {active ? null : (
         <>
-          <div style={{ margin: "1rem 0", display: "flex", justifyContent: "center", gap: ".75rem", flexWrap: "wrap" }}><button type="button" className="button button--primary" onClick={() => void start()} disabled={starting || runnerAssetState === "loading"}>{runnerAssetState === "loading" ? "LOADING RUNNER..." : starting ? "CONNECTING..." : "PLAY"}</button><Link className="button button--secondary" href="/games/jumping-race/scores#leaderboard">LEADERBOARD</Link><ShareGameButton game="jumping-race" /></div>
-          {!starting ? <ReferralChances game="jumping-race" /> : null}
+          <div style={{ margin: "1rem 0", display: "flex", justifyContent: "center", gap: ".75rem", flexWrap: "wrap" }}><div style={{position:"relative"}}><button type="button" className="button button--primary" onClick={() => void start()} disabled={starting || runnerAssetState === "loading"}>{runnerAssetState === "loading" ? "LOADING RUNNER..." : starting ? "CONNECTING..." : "PLAY"}</button>{!starting && chances ? <span className="rtw-play-count" aria-live="polite" aria-label={`${chances.freeRemaining + chances.bonusRemaining} tickets remaining`}><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{chances.freeRemaining + chances.bonusRemaining}/5</span> : null}</div><Link className="button button--secondary" href="/games/jumping-race/scores#leaderboard">LEADERBOARD</Link><ShareGameButton game="jumping-race" /></div>
+          {!starting && chances?.freeRemaining === 0 ? <ShareBonusPrompt /> : null}
           {runnerAssetState === "fallback" ? <p role="alert" data-testid="jumping-race-runner-fallback">Developer diagnostic: approved runner sprites did not load; using the visual fallback.</p> : null}
           {officialNotice ? <p role="status" aria-live="polite">{officialNotice}</p> : null}
           <p>Score: {score} · PC: Use ← / → to move and SPACE to jump · Mobile: Use ◀ / ▶ to move and JUMP to jump. Tap JUMP again in midair to double jump.</p>

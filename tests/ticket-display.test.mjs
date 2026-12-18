@@ -9,5 +9,8 @@ test('each game displays the sum of server free and bonus chances without a five
   assert.match(race,/opportunities\.remaining \+ opportunities\.bonusRemaining/);
   assert.match(flappy,/availability\.remaining \+ \(availability\.bonusRemaining \?\? 0\)/);
   assert.match(jumping,/chances\.freeRemaining \+ chances\.bonusRemaining/);
-  assert.match(readFileSync('components/game/jumping-race-game.tsx','utf8'),/<ReferralChances game="jumping-race"/);
+  const jumpingGame=readFileSync('components/game/jumping-race-game.tsx','utf8');
+  assert.match(jumpingGame,/useReferralChances\("jumping-race"/);
+  assert.match(jumpingGame,/chances\.freeRemaining \+ chances\.bonusRemaining/);
+  assert.match(jumpingGame,/className="rtw-play-count"/);
 });
