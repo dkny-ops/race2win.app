@@ -1,6 +1,6 @@
 "use client";
 import { type FlappyState, MAX_INPUTS } from "./engine";
-import { FLAPPY_V3_VERSION as FLAPPY_VERSION } from "./engine-v3";
+import { FLAPPY_V4_VERSION as FLAPPY_VERSION } from "./engine-v4";
 import { parseFlappyAvailability, type FlappyAvailability } from "./availability";
 import type { FlappyCheckConfiguration } from "./invisible-verification";
 export type FlappySession = { sessionId: string; seed: number; version: string; startsAt: string; serverNow: string; expiresAt: string; turnstile?: FlappyCheckConfiguration };

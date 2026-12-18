@@ -8,7 +8,7 @@ const require=createRequire(import.meta.url);
 function load(path,imports={}){
  const m={exports:{}};
  const code=ts.transpileModule(readFileSync(new URL("../"+path,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- new Function("exports","module","require",code)(m.exports,m,n=>n in imports?imports[n]:n==="./engine-v2"?load("lib/game/flappy/engine-v2.ts",{"./engine":engine}):n==="./engine-v3"?load("lib/game/flappy/engine-v3.ts",{"./engine":engine}):n==="@/components/game/flappy-admin-controls"?{FlappyAdminControls:()=>null,FlappyWeekCloseControl:()=>null}:n==="@/lib/game/flappy/tournament"?{previousFlappyWeek:()=>"2026-10-19"}:require(n));return m.exports;
+ new Function("exports","module","require",code)(m.exports,m,n=>n in imports?imports[n]:n==="./engine-v2"?load("lib/game/flappy/engine-v2.ts",{"./engine":engine}):n==="./engine-v3"?load("lib/game/flappy/engine-v3.ts",{"./engine":engine}):n==="./engine-v4"?load("lib/game/flappy/engine-v4.ts",{"./engine":engine}):n==="@/components/game/flappy-admin-controls"?{FlappyAdminControls:()=>null,FlappyWeekCloseControl:()=>null}:n==="@/lib/game/flappy/tournament"?{previousFlappyWeek:()=>"2026-10-19"}:require(n));return m.exports;
 }
 const engine=load("lib/game/flappy/engine.ts");
 const audit=load("lib/game/flappy/admin-review.ts",{"server-only":{},"./engine":engine});
@@ -65,7 +65,7 @@ test("Flappy retained-run review and weekly closure routes delegate to the owner
 test("official client accepts server clock scheduling and rejects a missing server clock",async()=>{
  const client=load("lib/game/flappy/official-client.ts",{"./engine":engine,"./availability":load("lib/game/flappy/availability.ts")});
  const original=globalThis.fetch;
- const session={sessionId:"11111111-1111-4111-8111-111111111111",version:"flappy-v3",seed:42,serverNow:"2026-10-26T04:00:00Z",startsAt:"2026-10-26T04:00:03Z",expiresAt:"2026-10-26T04:10:03Z"};
+ const session={sessionId:"11111111-1111-4111-8111-111111111111",version:"flappy-v4",seed:42,serverNow:"2026-10-26T04:00:00Z",startsAt:"2026-10-26T04:00:03Z",expiresAt:"2026-10-26T04:10:03Z"};
  try{
   globalThis.fetch=async()=>Response.json(session);assert.equal((await client.startFlappyOfficial()).serverNow,session.serverNow);
   globalThis.fetch=async()=>Response.json({...session,serverNow:undefined});await assert.rejects(client.startFlappyOfficial());
