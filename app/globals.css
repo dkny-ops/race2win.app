@@ -2671,3 +2671,12 @@ body:has(#share-compact) > .site-footer { display: none; }
   box-shadow: 0 0 15px rgba(255,55,55,.36) !important;
   overflow-wrap: anywhere;
 }
+
+/* Jumping start actions: matching sizing and game colors. */
+.jumping-race-page .jumping-start-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.35rem,2vw,.75rem);width:min(100%,720px);margin:1.25rem auto 1rem;align-items:stretch}
+.jumping-race-page .jumping-play-action,.jumping-race-page .jumping-share-action{position:relative;min-width:0}
+.jumping-race-page .jumping-start-actions .jumping-share-action > span{display:flex!important;width:100%;height:100%}
+.jumping-race-page .jumping-start-actions .jumping-play-action > button,.jumping-race-page .jumping-start-actions > a,.jumping-race-page .jumping-share-action button,.jumping-race-page .jumping-back-home{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:52px;height:52px;padding:.5rem .3rem;border:1px solid #b87cff;border-radius:16px;background:linear-gradient(180deg,#205ab8,#571d88);color:#fff;box-shadow:0 0 15px #8d56e866;font:800 clamp(.58rem,2.5vw,.85rem)/1.2 Arial,Helvetica,sans-serif;letter-spacing:.04em;text-decoration:none}
+.jumping-race-page .jumping-back-home{width:min(100%,240px)}
+.jumping-race-page .jumping-start-actions .rtw-play-count{left:4px;top:-17px}
+.jumping-race-page .jumping-start-actions button:hover,.jumping-race-page .jumping-start-actions > a:hover,.jumping-race-page .jumping-back-home:hover{border-color:#e2b8ff;box-shadow:0 0 22px #b65eff99}
