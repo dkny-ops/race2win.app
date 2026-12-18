@@ -14,7 +14,9 @@ test("Flappy guest practice stays local while authenticated play uses official s
   assert.match(component, /if \(official\.current\)/);
   assert.match(component, /if \(busy\.current \|\| !official\.current\)/);
   assert.match(component, /const blocked = !FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE && authenticated &&/);
-  assert.match(component, /disabled=\{blocked/);
+  assert.match(component, /disabled=\{!noTickets && \(blocked/);
+  assert.match(component, /if \(busy\.current \|\| running\.current \|\| blocked/);
+  assert.match(component, /if \(noTickets\) document\.getElementById\("flappy-share-bonus"\)\?\.scrollIntoView/);
 });
 
 test("Flappy official competition still requires authentication and server validation", () => {

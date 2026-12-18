@@ -54,7 +54,7 @@ test('a successful share or copy returns to Home while cancellation stays on the
 
 test('all three games show the referral message only when free chances are exhausted', () => {
   assert.match(readFileSync('components/game/race-to-win/race-to-win-scene.tsx', 'utf8'), /!guest && opportunities && opportunities\.remaining === 0 && !opportunities\.exempt \? <ShareBonusPrompt/);
-  assert.match(readFileSync('components/game/flappy-verified-canvas.tsx', 'utf8'), /availability\.remaining === 0 && !availability\.exempt \? <ShareBonusPrompt/);
+  assert.match(readFileSync('components/game/flappy-verified-canvas.tsx', 'utf8'), /availability\.remaining === 0 && !availability\.exempt \? <div id="flappy-share-bonus"><ShareBonusPrompt/);
   assert.match(readFileSync('components/game/referral-chances.tsx', 'utf8'), /chances\.freeRemaining === 0 \? <ShareBonusPrompt/);
   const prompt = readFileSync('components/game/share-bonus-prompt.tsx', 'utf8');
   assert.match(prompt, /verifies their email and completes a valid game/);
