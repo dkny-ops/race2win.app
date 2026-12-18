@@ -692,11 +692,28 @@ export function JumpingRaceGame() {
     pointers.current.delete(event.pointerId);
   }
 
+  function holdDirection(event: PointerEvent<HTMLButtonElement>, direction: -1 | 1) {
+    event.stopPropagation();
+    if (status !== "playing" || event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { origin: event.clientX, direction });
+  }
+
+  function releaseDirection(event: PointerEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    pointers.current.delete(event.pointerId);
+  }
+
   const playing = status === "playing";
   const active = playing || status === "countdown" || status === "over";
   return (
     <><section onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture} style={active ? { position: "fixed", inset: 0, zIndex: 2147483000, background: "#090d2d", display: "flex", flexDirection: "column", alignItems: "center", width: "100vw", height: "100dvh", overflow: "hidden", touchAction: "none" } : { maxWidth: 960, margin: "0 auto", textAlign: "center" }}>
       <canvas ref={canvas} width={W} height={H} aria-label="Jumping Race: move left, right and jump" style={active ? { width: "100%", flex: "1 1 0", minHeight: 0, objectFit: "contain", display: "block" } : { width: "100%", height: "auto", display: "block", border: "2px solid #5260a8", borderRadius: 14, background: "#151943" }} />
+      {playing ? <div aria-label="Jumping Race controls" style={{flex:"0 0 auto",width:"100%",maxWidth:960,display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,padding:"8px 16px max(8px, env(safe-area-inset-bottom))",boxSizing:"border-box"}}>
+        <div style={{display:"flex",gap:12}}>{([-1, 1] as const).map(direction => <button key={direction} type="button" aria-label={direction === -1 ? "Move left" : "Move right"} onPointerDown={event => holdDirection(event, direction)} onPointerMove={event => event.stopPropagation()} onPointerUp={releaseDirection} onPointerCancel={releaseDirection} onLostPointerCapture={releaseDirection} style={{minWidth:64,minHeight:56,border:"2px solid #58dfff",borderRadius:14,background:"#102459",color:"#fff",fontSize:28,touchAction:"none"}}>{direction === -1 ? "◀" : "▶"}</button>)}</div>
+        <button type="button" aria-label="Jump" onPointerDown={event => { event.stopPropagation(); event.preventDefault(); jump(); }} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} style={{minWidth:96,minHeight:56,border:"2px solid #d379ff",borderRadius:14,background:"#50329a",color:"#fff",fontWeight:900,touchAction:"none"}}>JUMP</button>
+      </div> : null}
       {countdown !== null ? <div aria-live="assertive" aria-label={`Race starts in ${countdown}`} style={{ position: "fixed", inset: 0, zIndex: 1, display: "grid", placeItems: "center", pointerEvents: "none", color: "#fff", fontSize: "clamp(7rem, 28vw, 18rem)", fontWeight: 900, fontStyle: "italic", textShadow: "0 0 18px #30dfff, 0 0 54px #5260ff" }}>{countdown}</div> : null}
       {humanCheck ? <div aria-live="polite" style={{ position: "fixed", inset: 0, zIndex: 2, display: "grid", placeItems: "center", pointerEvents: "none" }}><div style={{ pointerEvents: "auto" }}><div ref={humanCheckContainer} /><TurnstileScript onReady={() => setHumanCheckReady(true)} onError={() => { humanCheckResolver.current?.(false); humanCheckResolver.current = null; setHumanCheck(null); }} /></div></div> : null}
       {status === "over" ? <div role="status" aria-live="assertive" style={{ position: "fixed", inset: 0, zIndex: 3, background: "rgba(4,7,26,.8)", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 16, pointerEvents: endPhase === "pending" ? "none" : "auto", color: "#fff", textAlign: "center", padding: 24 }}><strong style={{ fontSize: "clamp(2.5rem, 9vw, 5rem)" }}>GAME OVER</strong><strong style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>SCORE: {score}</strong>{endPhase === "complete" ? <button type="button" className="button button--primary" onClick={() => void start()}>PLAY AGAIN</button> : null}{endPhase === "failed" ? <><p>{officialNotice}</p><button type="button" className="button button--primary" onClick={() => { setEndPhase("idle"); setStatus("ready"); }}>RETURN TO START</button></> : null}</div> : null}
@@ -706,7 +723,7 @@ export function JumpingRaceGame() {
           {!starting ? <ReferralChances game="jumping-race" /> : null}
           {runnerAssetState === "fallback" ? <p role="alert" data-testid="jumping-race-runner-fallback">Developer diagnostic: approved runner sprites did not load; using the visual fallback.</p> : null}
           {officialNotice ? <p role="status" aria-live="polite">{officialNotice}</p> : null}
-          <p>Score: {score} · PC: Use ← / → to move and SPACE to jump · Mobile: Drag on the left half to move and tap the right half to jump. Tap again in midair to double jump.</p>
+          <p>Score: {score} · PC: Use ← / → to move and SPACE to jump · Mobile: Use ◀ / ▶ to move and JUMP to jump. Tap JUMP again in midair to double jump.</p>
         </>
       )}
     </section></>
