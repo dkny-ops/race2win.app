@@ -2,6 +2,7 @@
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { ShareBonusPrompt } from "./share-bonus-prompt";
+import { useAdblockGate } from "./adblock-gate";
 import { TurnstileScript, TurnstileWidget } from "@/app/sign-in/turnstile-widget";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -65,6 +66,7 @@ function prepareBirdWingFrames(source: HTMLCanvasElement): HTMLCanvasElement[] {
 
 type Status = "ready" | "starting" | "running" | "validating" | "over" | "rejected";
 export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }: { language: "en" | "es"; authenticated: boolean; scoreControls?: ReactNode }) {
+  const { requestStart: checkAdblock, isChecking: adblockChecking, dialog: adblockDialog } = useAdblockGate();
   const es = language === "es";
   const [diagnostics] = useState(() => new FlappyPerformanceDiagnostics(flappyDiagnosticsEnabled()));
   const recordDiagnostic = useCallback((kind: "checkpoint" | "turnstile", durationMs?: number) => {
@@ -278,7 +280,10 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
   }, [diagnostics]);
   const flap = useCallback(() => { if (running.current && performance.now() >= origin.current) pendingFlap.current = true; }, []);
   const start = useCallback(async () => {
-    if (busy.current || running.current || blocked || !assetsReady || (authenticated && (!pregameToken || !pregame))) return;
+    if (busy.current || running.current || blocked || adblockChecking() || !assetsReady || (authenticated && (!pregameToken || !pregame))) return;
+    window.dispatchEvent(new Event("rtw-audio-prime-flappy"));
+    if (!await checkAdblock()) { window.dispatchEvent(new Event("rtw-audio-cancel-prime-flappy")); setAutoReplay(false); setExpanded(false); return; }
+    if (busy.current || running.current) return;
     window.dispatchEvent(new Event("rtw-audio-start-flappy"));
     busy.current = true;
     setOfficialError(null); setStatus("starting"); setAutoReplay(false); setResult(null); setFinalProof(null); setFinalProofToken(null); renderedScore.current = 0; setScore(0);
@@ -305,7 +310,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
       running.current = true; lastFrame.current = performance.now(); setStatus("running");
     } catch (error) { setOfficialError(error instanceof FlappyOfficialError ? error.code : "service_unavailable"); fail(); }
     finally { busy.current = false; void refreshAvailability(); }
-  }, [authenticated, blocked, assetsReady, fail, refreshAvailability, pregame, pregameToken, setOfficialError]);
+  }, [authenticated, blocked, assetsReady, adblockChecking, checkAdblock, fail, refreshAvailability, pregame, pregameToken, setOfficialError]);
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -518,6 +523,7 @@ export function FlappyVerifiedCanvas({ language, authenticated, scoreControls }:
   }, [status, refreshAvailability]);
   const terminal = status === "over" || status === "rejected";
   return <div style={{textAlign:"center"}}>
+    {adblockDialog}
     {FLAPPY_TURNSTILE_DIAGNOSTIC_PRACTICE && !expanded ? <p role="status">TEMPORARY PRACTICE MODE · Scores are not recorded</p> : null}
     {authenticated && pregame && (!expanded || autoReplay) && status === "ready" ? <div style={autoReplay ? {position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",zIndex:10000,maxWidth:320} : {margin:"0 auto 1rem",maxWidth:320}}>
       <TurnstileScript onReady={() => setPregameReady(true)} onError={() => setOfficialError("verification_unavailable")} />

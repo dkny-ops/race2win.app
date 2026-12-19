@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShareGameButton } from "./share-game-button";
 import { useReferralChances } from "./referral-chances";
 import { ShareBonusPrompt } from "./share-bonus-prompt";
+import { useAdblockGate } from "./adblock-gate";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { claimGameAudio, releaseGameAudio } from "@/components/layout/site-audio";
@@ -280,6 +281,7 @@ function draw(ctx:CanvasRenderingContext2D,s:JumpingRaceState){
  // The full-screen React overlay owns Game Over; the ready canvas stays clean.
 }
 export function JumpingRaceGame() {
+  const { requestStart: checkAdblock, isChecking: adblockChecking, dialog: adblockDialog } = useAdblockGate();
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<JumpingRaceState | null>(null);
   const jumpQueued = useRef(false);
@@ -496,7 +498,14 @@ export function JumpingRaceGame() {
   }, []);
 
   const start = useCallback(async () => {
-    if (starting) return;
+    if (starting || adblockChecking()) return;
+    if (gameOverTimer.current !== null) { clearTimeout(gameOverTimer.current); gameOverTimer.current = null; }
+    // Prime the existing soundtrack silently during the actual tap. Safari
+    // may discard user activation while the asynchronous probe is running.
+    const gestureSoundtrack = prepareMusic();
+    gestureSoundtrack.volume = 0;
+    if (musicIsAllowed()) void gestureSoundtrack.play().catch(() => undefined);
+    if (!await checkAdblock()) { gestureSoundtrack.pause(); return; }
     setStarting(true);
     setEndPhase("idle");
     if (gameOverTimer.current !== null) { clearTimeout(gameOverTimer.current); gameOverTimer.current = null; }
@@ -559,7 +568,7 @@ export function JumpingRaceGame() {
         countdownTimers.current = [];
       }, 3000),
     ];
-  }, [clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman]);
+  }, [adblockChecking, checkAdblock, clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -710,7 +719,7 @@ export function JumpingRaceGame() {
   const playing = status === "playing";
   const active = playing || status === "countdown" || status === "over";
   return (
-    <><section onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture} style={active ? { position: "fixed", inset: 0, zIndex: 2147483000, background: "#090d2d", display: "flex", flexDirection: "column", alignItems: "center", width: "100vw", height: "100dvh", overflow: "hidden", touchAction: "none" } : { maxWidth: 960, margin: "0 auto", textAlign: "center" }}>
+    <>{adblockDialog}<section onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture} style={active ? { position: "fixed", inset: 0, zIndex: 2147483000, background: "#090d2d", display: "flex", flexDirection: "column", alignItems: "center", width: "100vw", height: "100dvh", overflow: "hidden", touchAction: "none" } : { maxWidth: 960, margin: "0 auto", textAlign: "center" }}>
       <canvas ref={canvas} width={W} height={H} aria-label="Jumping Race: move left, right and jump" style={active ? { width: "100%", flex: "1 1 0", minHeight: 0, objectFit: "contain", display: "block" } : { width: "100%", height: "auto", display: "block", border: "2px solid #5260a8", borderRadius: 14, background: "#151943" }} />
       {playing ? <div aria-label="Jumping Race controls" style={{flex:"0 0 auto",width:"100%",maxWidth:960,display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,padding:"8px 16px max(8px, env(safe-area-inset-bottom))",boxSizing:"border-box"}}>
         <div style={{display:"flex",gap:12}}>{([-1, 1] as const).map(direction => <button key={direction} type="button" aria-label={direction === -1 ? "Move left" : "Move right"} onPointerDown={event => holdDirection(event, direction)} onPointerMove={event => event.stopPropagation()} onPointerUp={releaseDirection} onPointerCancel={releaseDirection} onLostPointerCapture={releaseDirection} style={{minWidth:64,minHeight:56,border:"2px solid #58dfff",borderRadius:14,background:"#102459",color:"#fff",fontSize:28,touchAction:"none"}}>{direction === -1 ? "◀" : "▶"}</button>)}</div>

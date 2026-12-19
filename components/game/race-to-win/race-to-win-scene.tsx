@@ -3,6 +3,7 @@
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { ShareBonusPrompt } from "../share-bonus-prompt";
+import { useAdblockGate } from "../adblock-gate";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { GAMEPLAY_VERSION, RaceToWinAudio, RaceToWinSimulation, TRACK_SEED, type DisplayMetrics, type LaneInputEvent } from "@/lib/game/race-to-win";
 import { RaceToWinWorld } from "@/lib/game/race-to-win/world";
@@ -48,6 +49,7 @@ function parseOfficialOutcome(value: unknown): OfficialOutcome | null {
 }
 
 export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
+  const { requestStart: checkAdblock, isChecking: adblockChecking, dialog: adblockDialog } = useAdblockGate();
   const router = useRouter();
   const [language] = usePlayerLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -227,9 +229,15 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
 
   const beginOfficialRun = useCallback(async () => {
     const simulation = simulationRef.current;
-    if (!simulation || !worldRef.current || !["ready", "crashed", "finalize-failed"].includes(screenStateRef.current)) return;
+    if (!simulation || !worldRef.current || adblockChecking() || !["ready", "crashed", "finalize-failed"].includes(screenStateRef.current)) return;
+    // Audio must be unlocked while the original player gesture is active.
+    audioRef.current?.unlock();
+    window.dispatchEvent(new Event("rtw-audio-prime-race"));
+    cancelGameOverReturn();
+    if (!await checkAdblock()) { window.dispatchEvent(new Event("rtw-audio-cancel-prime-race")); return; }
+    if (!["ready", "crashed", "finalize-failed"].includes(screenStateRef.current)) return;
     window.dispatchEvent(new Event("rtw-audio-start-race"));
-    audioRef.current?.unlock(); cancelCountdown(); cancelCheckpointRetries(); cancelGameOverReturn(); setOfficialOutcome(null); setRunNotice(null); setState("starting");
+    cancelCountdown(); cancelCheckpointRetries(); cancelGameOverReturn(); setOfficialOutcome(null); setRunNotice(null); setState("starting");
     try {
       if (guest) {
         const startsAtMs = Date.now() + 3_000;
@@ -285,7 +293,7 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
     } catch {
       officialSessionRef.current = null; setOfficialSessionId(null); setRunNotice("Official play is unavailable right now. Please try again shortly."); setState("ready");
     }
-  }, [cancelCheckpointRetries, cancelCountdown, cancelGameOverReturn, router, setState, refreshOpportunities, guest]);
+  }, [adblockChecking, cancelCheckpointRetries, cancelCountdown, cancelGameOverReturn, checkAdblock, router, setState, refreshOpportunities, guest]);
 
 
   useEffect(() => {
@@ -354,6 +362,7 @@ export function RaceToWinScene({ guest = false }: { guest?: boolean }) {
   const officialFinalMetrics = officialOutcome ? { score: officialOutcome.score, elapsedSeconds: officialOutcome.elapsedMs / 1_000, distanceMeters: officialOutcome.distanceMillimeters / 1_000 } : null;
 
   return <div className={`rtw-stage rtw-stage--${screenState}`} ref={stageRef} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { touchStartRef.current = null; }}>
+    {adblockDialog}
     <AudioPlayer channel="race" playing={["starting","countdown","running"].includes(screenState)} showControls={screenState === "ready"} />
     <canvas key={canvasGeneration} className="rtw-canvas" ref={canvasRef} aria-label="Race To Win driving scene" /><div className="rtw-vignette" aria-hidden="true" />
     {screenState === "ready" ? <div className="rtw-ready-artwork" aria-hidden="true" /> : null}

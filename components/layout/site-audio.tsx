@@ -25,6 +25,7 @@ export function releaseGameAudio(channel: GameAudioChannel, element?: HTMLAudioE
 }
 export function AudioPlayer({ channel, playing = true, showControls = true, preload = "none" }: { channel:Channel; playing?:boolean; showControls?:boolean; preload?: "none" | "metadata" | "auto" }) {
  const audio = useRef<HTMLAudioElement|null>(null);
+ const primedVolume = useRef<number|null>(null);
  const [volume,setVolume] = useState(VOLUME[channel]);
  const [open,setOpen] = useState(false);
  const [muted,setMuted] = useState(false);
@@ -67,9 +68,13 @@ export function AudioPlayer({ channel, playing = true, showControls = true, prel
  },[channel,playing]);
  useEffect(()=>{
   if(channel==="site")return;
-  const begin=()=>{const element=audio.current;if(element){active.set(channel,element);syncSite();if(!document.hidden) void element.play().catch(()=>{});}};
+  const prime=()=>{const element=audio.current;if(element&&!document.hidden){if(primedVolume.current===null)primedVolume.current=element.volume;element.volume=0;void element.play().catch(()=>{});}};
+  const cancel=()=>{const element=audio.current;if(element&&primedVolume.current!==null){element.pause();element.volume=primedVolume.current;primedVolume.current=null;}};
+  const begin=()=>{const element=audio.current;if(element){if(primedVolume.current!==null){element.volume=primedVolume.current;primedVolume.current=null;}active.set(channel,element);syncSite();if(!document.hidden) void element.play().catch(()=>{});}};
   window.addEventListener("rtw-audio-start-"+channel,begin);
-  return ()=>window.removeEventListener("rtw-audio-start-"+channel,begin);
+  window.addEventListener("rtw-audio-prime-"+channel,prime);
+  window.addEventListener("rtw-audio-cancel-prime-"+channel,cancel);
+  return ()=>{window.removeEventListener("rtw-audio-start-"+channel,begin);window.removeEventListener("rtw-audio-prime-"+channel,prime);window.removeEventListener("rtw-audio-cancel-prime-"+channel,cancel);};
  },[channel]);
  if(channel==="site" || !showControls)return null;
  return <div style={{position:"absolute",top:12,right:12,zIndex:10001,display:"flex",alignItems:"center",gap:6,background:"#071a2cdd",padding:6,borderRadius:14}} onPointerDown={e=>e.stopPropagation()}>
