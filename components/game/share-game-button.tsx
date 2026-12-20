@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 type Game = "race-to-win" | "flappy-race" | "jumping-race";
 
@@ -13,6 +14,10 @@ export function ShareGameButton({ game }: { game?: Game }) {
   const controller = new AbortController();
   async function prepare() {
    try {
+    // Session presence is only a UI hint; the endpoint still verifies identity server-side.
+    const { data: { session } } = await createClient().auth.getSession();
+    if (controller.signal.aborted) return;
+    if (!session) { setPrepared({ game: game!, url: "https://www.racetowin.app/" }); setNotice(""); return; }
     const response = await fetch("/api/referrals/game-code", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({game}), signal: controller.signal });
     if (response.status === 401) {
      if (!controller.signal.aborted) { setPrepared({ game: game!, url: "https://www.racetowin.app/" }); setNotice(""); }
