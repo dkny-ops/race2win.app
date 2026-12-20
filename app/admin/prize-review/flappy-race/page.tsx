@@ -1,3 +1,4 @@
+import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { BalanceHistory } from "../balance-history";
 import { FlappyPrizeControls } from "./prize-controls";
 import { FlappyWeekCloseControl } from "@/components/game/flappy-admin-controls";
@@ -74,6 +75,7 @@ export default async function FlappyReviewPage() {
   const card={border:"1px solid #405469",borderRadius:14,padding:"1rem",marginBottom:".75rem",overflowWrap:"anywhere" as const};
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL</h1>
+    <WeeklyAdminOverview game="flappy-race" />
     <div className="button-row" style={{marginBottom:"1.25rem"}}>
       <Link href="/admin/prize-review/auth-401" className="button button--secondary">REVISAR ACCESOS 401 →</Link>
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
