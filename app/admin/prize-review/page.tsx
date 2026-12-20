@@ -1,3 +1,4 @@
+import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { BalanceHistory } from "./balance-history";
 import { RtwCandidateRejection } from "@/components/game/rtw-candidate-rejection";
 import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
@@ -85,6 +86,7 @@ export default async function AdminPrizeReviewPage() {
   return <section className="page-section shell narrow">
     <p className="eyebrow">OWNER REVIEW · READ ONLY</p>
     <h1>Panel de revisión semanal</h1>
+    <WeeklyAdminOverview game="race-to-win" />
     <div className="button-row" style={{ marginTop: "1rem", marginBottom: "1.5rem" }}>
       <Link className="button button--primary" href="/admin/prize-review/auth-401">REVISAR ACCESOS 401 →</Link>
       <Link className="button button--primary" href="/admin/prize-review/players">VER JUGADORES →</Link>
