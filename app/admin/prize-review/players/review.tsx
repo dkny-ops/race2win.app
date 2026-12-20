@@ -26,6 +26,7 @@ export function PlayersReview({game = "all", initialQuery = ""}:{game?: "all" | 
     finally {setLoading(false);}
   }, [game]);
   useEffect(() => { const timer = window.setTimeout(() => { void load(initialQuery); }, 0); return () => window.clearTimeout(timer); }, [initialQuery, load]);
+  const cell = { padding: ".65rem", borderBottom: "1px solid #405469", textAlign: "left" as const };
   return <section>
     <form onSubmit={e=>{e.preventDefault();void load(q);}} className="button-row" style={{alignItems:"center"}}>
       <input aria-label="Buscar username o ID" placeholder="Username o ID del jugador" value={q} onChange={e=>setQ(e.target.value)} maxLength={80} style={{flex:"1 1 220px",padding:".85rem",background:"#071320",color:"white",border:"1px solid #5a7184"}} />
@@ -33,7 +34,9 @@ export function PlayersReview({game = "all", initialQuery = ""}:{game?: "all" | 
     </form>
     {error && <p role="alert">{error}</p>}
     <p>{players.length} jugadores mostrados (máximo 50 por consulta).</p>
-    {players.map(p=><article key={p.id} style={{border:"1px solid #405469",padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere"}}>
+    <div style={{overflowX:"auto",margin:"1rem 0"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:760}}><thead><tr>{["Usuario","Correo confirmado","Registro (NY)","Sesiones consultadas","Alertas consultadas",...(game==="all"?["Balance"]:[]),"Detalle"].map(h=><th key={h} scope="col" style={cell}>{h}</th>)}</tr></thead><tbody>{players.map(p=><tr key={p.id}><td style={cell}>{p.username||"Sin username"}</td><td style={cell}>{p.email||"No disponible"}</td><td style={cell}>{date(p.createdAt)}</td><td style={cell}>{p.sessions.length}</td><td style={cell}>{p.flags.length}</td>{game==="all"&&<td style={cell}>${(Number(p.balanceCents)/100).toFixed(2)}</td>}<td style={cell}><button type="button" className="button button--secondary" onClick={()=>setSelected(selected===p.id?null:p.id)}>{selected===p.id?"CERRAR":"VER DETALLE"}</button></td></tr>)}</tbody></table></div>
+    {!loading&&!error&&!players.length&&<p>No se encontraron jugadores para esta consulta.</p>}
+    {players.filter(p=>p.id===selected).map(p=><article key={p.id} style={{border:"1px solid #405469",padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere"}}>
       <h2 style={{fontSize:"1.1rem"}}>{p.username || "Sin username"}</h2>
       <p><strong>ID:</strong> <code>{p.id}</code></p>
       <button type="button" className="button button--secondary" onClick={()=>setSelected(selected===p.id?null:p.id)}>{selected===p.id?"CERRAR FICHA":"VER FICHA"}</button>
