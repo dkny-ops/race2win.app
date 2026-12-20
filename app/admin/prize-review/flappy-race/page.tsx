@@ -14,7 +14,8 @@ import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Flappy Race", robots: { index: false, follow: false } };
 const fmt = (d: string | null) => d ? new Date(d).toLocaleString("es", {timeZone:"America/New_York"}) : "—";
-export default async function FlappyReviewPage() {
+export default async function FlappyReviewPage({searchParams}: {searchParams?: Promise<{week?:string|string[]}>} = {}) {
+ const selectedWeek=(await searchParams)?.week;
   const auth = await getAuthorizedPrizeAdmin();
   if (!auth) notFound();
   const { admin } = auth;
@@ -74,7 +75,7 @@ export default async function FlappyReviewPage() {
   const card={border:"1px solid #405469",borderRadius:14,padding:"1rem",marginBottom:".75rem",overflowWrap:"anywhere" as const};
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL</h1>
-    <WeeklyAdminOverview game="flappy-race" />
+    <WeeklyAdminOverview game="flappy-race" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
     <div className="button-row" style={{marginBottom:"1.25rem"}}>
       <Link href="/admin/prize-review/auth-401" className="button button--secondary">REVISAR ACCESOS 401 →</Link>
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
