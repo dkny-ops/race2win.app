@@ -121,7 +121,7 @@ export function LocalizedHome({ username, authenticated, owner, playHref, playOr
       </section>
       <section className="section shell two-column" aria-labelledby="fair-title">
         <div><p className="eyebrow">{t.built}</p><h2 id="fair-title">{t.line}</h2></div>
-        <div><p>{t.rules}</p><ButtonLink href={ROUTES.rules} variant="secondary">{t.readRules}</ButtonLink></div>
+        <div><p>{t.rules}</p><a className="button button--secondary" href={ROUTES.rules}>{t.readRules}</a></div>
       </section>
       <section className="section section-tint" id="access" aria-labelledby="faq-title">
         <div className="shell faq-layout">
