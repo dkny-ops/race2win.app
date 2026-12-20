@@ -1,3 +1,4 @@
+import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
@@ -115,6 +116,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
 
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL · JUMPING RACE</h1>
+    <WeeklyAdminOverview game="jumping-race" />
     <nav className="button-row" style={{ marginBottom: "1.25rem" }}>
       <Link href="/admin/prize-review/auth-401" className="button button--secondary">REVISAR ACCESOS 401 →</Link>
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
