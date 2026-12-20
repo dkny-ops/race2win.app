@@ -8,7 +8,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   const requestId = createSecurityRequestId();
-  const response = NextResponse.redirect(new URL("/", request.url), 303);
+  const home = process.env.NODE_ENV === "development" ? "http://localhost:3001/" : "https://www.racetowin.app/";
+  const response = NextResponse.redirect(home, 303);
+  response.headers.set("Cache-Control", "no-store");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
