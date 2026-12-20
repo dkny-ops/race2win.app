@@ -38,19 +38,22 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  return <section style={{margin:"1rem 0"}}>
  <h2 style={{fontSize:"1.5rem"}}>GANADORES SEMANALES · CONSULTA HISTÓRICA</h2><p>Semana del {week}. Clasificación de consulta; no autoriza premios ni modifica el período de los controles existentes.</p>
  {totals.error&&<p role="alert">Clasificación no disponible.</p>}
+ <div className="weekly-admin-winner-grid">
  {[1,2,3].map(rank=>{
  const card=cards.find(c=>c.t.rank_position===rank);
  const t=card?.t, profile=card?.profile, identity=card?.identity, daily=card?.daily, runs=card?.runs;
- const days=[...new Set((daily?.data??[]).map(d=>d.tournament_day))];
+ const days=Array.from({length:7},(_,i)=>weekBefore(week,-i));
  const alerts=(flags.data??[]).filter(f=>t?.player_id&&f.player_id===t.player_id);
- return <article key={rank} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere"}}>
+ return <article key={rank} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere",minWidth:0}}>
  <h3>#{rank} · {profile?.data?.username??(t&&"username" in t?String(t.username):"Sin jugador registrado")}</h3>
  <p>Correo confirmado: {identity?.data?.user?.email_confirmed_at?identity.data.user.email:"—"}</p>
  <p>Total semanal: <strong>{t?.weekly_total_score??"—"}</strong> · Desempate: {t?.tie_break_status??"—"}</p>
- {(days.length?days:[null]).map(day=>{const rows=(daily?.data??[]).filter(d=>d.tournament_day===day);return <section key={day??"empty"}><h4>{day??"Sin partidas disponibles"} · Total diario: {rows.length?rows.reduce((s,d)=>s+d.score,0):"—"}</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Top","Puntos","Tiempo (s)","Distancia (m)","Estado"].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead><tbody>{Array.from({length:7},(_,i)=>{const d=rows.find(d=>d.daily_rank===i+1);const run=runs?.data?.find(r=>r.id===d?.validated_run_id);return <tr key={i}>{[i+1,d?.score??"—",run?.elapsed_ms==null?"—":(run.elapsed_ms/1000).toFixed(2),run?.distance_millimeters==null?"—":(run.distance_millimeters/1000).toFixed(2),run?.eligibility_status??"—"].map((v,j)=><td key={j} style={cell}>{v}</td>)}</tr>})}</tbody></table></div></section>})}
+ {days.map(day=>{const rows=(daily?.data??[]).filter(d=>d.tournament_day===day);return <section key={day??"empty"}><h4>{day??"Sin partidas disponibles"} · Total diario: {rows.length?rows.reduce((s,d)=>s+d.score,0):"—"}</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Top","Puntos","Tiempo (s)","Distancia (m)","Estado"].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead><tbody>{Array.from({length:7},(_,i)=>{const d=rows.find(d=>d.daily_rank===i+1);const run=runs?.data?.find(r=>r.id===d?.validated_run_id);return <tr key={i}>{[i+1,d?.score??"—",run?.elapsed_ms==null?"—":(run.elapsed_ms/1000).toFixed(2),run?.distance_millimeters==null?"—":(run.distance_millimeters/1000).toFixed(2),run?.eligibility_status??"—"].map((v,j)=><td key={j} style={cell}>{v}</td>)}</tr>})}</tbody></table></div></section>})}
  <h4>Observaciones del sistema</h4>{!t?<p>Sin jugador para consultar.</p>:flags.error?<p>No disponibles.</p>:alerts.length?alerts.map((f,i)=><p key={i}>{f.created_at} · {f.severity} · {f.status} · {f.signal_summary}</p>):<p>Sin alertas en los registros consultados.</p>}
  {daily?.error&&<p role="alert">No se pudieron consultar las partidas.</p>}
  </article>})}
+ </div>
+ <style>{`.weekly-admin-winner-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}@media(min-width:981px){.weekly-admin-winner-grid{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;}.weekly-admin-winner-grid table{font-size:.78rem}.weekly-admin-winner-grid th,.weekly-admin-winner-grid td{padding:.3rem!important}}`}</style>
  <details style={{marginTop:"1.5rem"}}><summary style={{cursor:"pointer",fontWeight:700}}>SEGURIDAD · ACCESOS 401 Y ALERTAS DEL JUEGO</summary>
  <h3 style={{fontSize:"1.15rem"}}>ACCESOS 401</h3><p>Incidentes globales de autenticación; un 401 no demuestra fraude.</p><Auth401Review/>
  <h3>Alertas del juego</h3>{flags.error?<p role="alert">Alertas no disponibles.</p>:!flags.data?.length?<p>Sin alertas en la consulta.</p>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Jugador","Fecha","Gravedad","Estado","Observaciones"].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead><tbody>{flags.data.map((f,i)=><tr key={i}>{[names[i],f.created_at,f.severity,f.status,f.signal_summary].map((v,j)=><td key={j} style={cell}>{v??"No disponible"}</td>)}</tr>)}</tbody></table></div>}
