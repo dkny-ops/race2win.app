@@ -26,5 +26,13 @@ export async function OtherGameAdminLinks({playerId,currentGame,week}:{playerId:
  const base=slug==="race-to-win"?"/admin/prize-review":"/admin/prize-review/"+slug;
  return {slug,expected,mismatch,href:base+"?week="+encodeURIComponent(period)+"#winner-"+encodeURIComponent(playerId)};
  }));
- return <section style={{margin:"1rem 0"}}><h4>PREMIOS EN OTROS JUEGOS</h4><div className="button-row">{results.map(r=>!r?null:"error" in r?<span key={r.slug}>{labels[r.slug]}: no disponible</span>:<div key={r.slug}><a className="button button--secondary" href={r.href}>{labels[r.slug]} +${r.expected/100}</a>{r.mismatch&&<p role="alert">Importe histórico distinto; revisar expediente. No es saldo acreditado.</p>}</div>)}</div>{results.every(r=>r===null)&&<p>Sin otros premios identificados.</p>}<small>Importes según puestos actuales; sujetos a revisión. Semana {period}.</small></section>;
+ return <section style={{margin:"1rem 0"}}>
+ <h4>PREMIOS EN OTROS JUEGOS</h4>
+ <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"8px",alignItems:"stretch"}}>
+ {results.map(r=>!r||"error" in r?null:<a key={r.slug} className="button button--secondary" style={{display:"flex",alignItems:"center",justifyContent:"center",width:"100%",minWidth:0,boxSizing:"border-box",padding:"10px 4px",fontSize:"0.78rem",letterSpacing:"0.02em",whiteSpace:"nowrap",color:"#fff",background:"linear-gradient(180deg,#087ac3,#07548c)",borderColor:"#54cfff"}} href={r.href}>{labels[r.slug]} +${r.expected/100}</a>)}
+ </div>
+ {results.map(r=>!r?null:"error" in r?<p key={r.slug}>{labels[r.slug]}: no disponible</p>:r.mismatch?<p key={r.slug} role="alert">{labels[r.slug]}: importe histórico distinto; revisar expediente. No es saldo acreditado.</p>:null)}
+ {results.every(r=>r===null)&&<p>Sin otros premios identificados.</p>}
+ <small>Importes según puestos actuales; sujetos a revisión. Semana {period}.</small>
+ </section>;
 }
