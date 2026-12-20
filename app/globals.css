@@ -2710,3 +2710,13 @@ body:has(#share-compact) > .site-footer { display: none; }
  .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-game-local-share .rtw-share-text {display:none;}
  .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-game-local-share .rtw-share-card-icon {display:block;}
 }
+
+/* Race To Win desktop: standalone Share icon, matching the Home card treatment. */
+@media (min-width:721px) and (pointer:fine) {
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share .rtw-action {
+  display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:76px;height:64px;min-width:76px;min-height:64px;padding:4px;margin:0;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+ }
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-game-local-share .rtw-share-card-icon {display:block!important;width:68px;height:56px;object-fit:contain;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-game-local-share .rtw-share-text {display:none!important;}
+}
