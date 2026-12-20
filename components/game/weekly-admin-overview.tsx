@@ -35,7 +35,7 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  const runs=runIds.length?await admin.from("validated_runs").select("id,elapsed_ms,distance_millimeters,eligibility_status").in("id",runIds):{data:[],error:null};
  return {t,profile,identity,daily,runs};
  }));
- return <section style={{margin:"1rem 0"}}>
+ return <section className="weekly-admin-overview" style={{margin:"1rem 0"}}>
  <h2 style={{fontSize:"1.5rem"}}>GANADORES SEMANALES · CONSULTA HISTÓRICA</h2><p>Semana del {week}. Clasificación de consulta; no autoriza premios ni modifica el período de los controles existentes.</p>
  {totals.error&&<p role="alert">Clasificación no disponible.</p>}
  <div className="weekly-admin-winner-grid">
@@ -53,7 +53,7 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  {daily?.error&&<p role="alert">No se pudieron consultar las partidas.</p>}
  </article>})}
  </div>
- <style>{`.weekly-admin-winner-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}@media(min-width:981px){.weekly-admin-winner-grid{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;}.weekly-admin-winner-grid table{font-size:.78rem}.weekly-admin-winner-grid th,.weekly-admin-winner-grid td{padding:.3rem!important}}`}</style>
+ <style>{`.weekly-admin-winner-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}@media(min-width:981px){.weekly-admin-overview{position:relative;left:50%;transform:translateX(-50%);width:calc(100vw - 48px);max-width:1800px}.weekly-admin-winner-grid{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:16px}.weekly-admin-winner-grid table{font-size:.85rem;min-width:340px;table-layout:auto!important}.weekly-admin-winner-grid th,.weekly-admin-winner-grid td{padding:.4rem!important;white-space:nowrap;overflow-wrap:normal;word-break:normal}}`}</style>
  <details style={{marginTop:"1.5rem"}}><summary style={{cursor:"pointer",fontWeight:700}}>SEGURIDAD · ACCESOS 401 Y ALERTAS DEL JUEGO</summary>
  <h3 style={{fontSize:"1.15rem"}}>ACCESOS 401</h3><p>Incidentes globales de autenticación; un 401 no demuestra fraude.</p><Auth401Review/>
  <h3>Alertas del juego</h3>{flags.error?<p role="alert">Alertas no disponibles.</p>:!flags.data?.length?<p>Sin alertas en la consulta.</p>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Jugador","Fecha","Gravedad","Estado","Observaciones"].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead><tbody>{flags.data.map((f,i)=><tr key={i}>{[names[i],f.created_at,f.severity,f.status,f.signal_summary].map((v,j)=><td key={j} style={cell}>{v??"No disponible"}</td>)}</tr>)}</tbody></table></div>}
