@@ -129,12 +129,12 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
     </form>
     <p>Ganadores de la semana del {week}. Las decisiones requieren revisión humana; Jumping Race mantiene su propio programa de premios y sus controles independientes.</p>
     <section>
-      <h2>Expedientes de premios</h2>
+      <h2>ESTADO DEL CIERRE AUTOMÁTICO Y REVISIÓN DE PREMIOS</h2>
       <p>{review.enabled ? (review.frozen ? "Clasificación de premios congelada." : "Semana sin clasificación de premios congelada.") : "Programa de premios desactivado."}</p>
       {!review.enabled && <JumpingPrizeControls enabled={false} week={week} />}
       {canClose && <p role="status">Cierre automático pendiente. El servidor procesa la semana anterior sin intervención manual; los premios requieren revisión humana.</p>}
       {review.ties > 0 && <p>Jugadores con empate exacto pendientes de revisión: {review.ties}.</p>}
-      {review.candidates.length === 0 && <><h2>CLASIFICACIÓN PROVISIONAL DE LA SEMANA</h2><p>Estos son los tres primeros del ranking verificado. No son premios ni se pueden acreditar hasta que el programa esté activo desde el período correspondiente y la semana se cierre de forma segura.</p>
+      {review.candidates.length === 0 && <details><summary>Consultar clasificación del período de revisión y evidencia adicional</summary><p>Estos son los tres primeros del ranking verificado. No son premios ni se pueden acreditar hasta que el programa esté activo desde el período correspondiente y la semana se cierre de forma segura.</p>
         {provisional.length === 0 ? <p>No hay candidatos de premios para esta semana.</p> : provisional.map(entry => <article className="profile-card" key={entry.username} style={{ ...cardStyle, border: "1px solid rgba(110,255,173,.3)", borderRadius: 14 }}>
           <h2 style={{ fontSize: "clamp(1.4rem,5vw,2.3rem)" }}>#{entry.rank} · {entry.username}</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: ".75rem" }}>
@@ -144,7 +144,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
             <div className="profile-card" style={cardStyle}><small>ESTADO</small><h3>{entry.reviewRequired ? "EMPATE · REVISIÓN" : "PENDIENTE DE ELEGIBILIDAD"}</h3></div>
           </div>
           {entry.player ? <><BalanceHistory playerId={entry.player.user_id} /><CompetitionIdentityEvidence actor={auth.context.userId} player={entry.player.user_id} week={week} /><AdminSecuritySignals flags={(flagsResult.data ?? []).filter(flag => flag.player_id === entry.player!.user_id)} /><Link href={playerLink(entry.player.user_id)}>VER PARTIDAS Y EVIDENCIA →</Link></> : <p>No se habilitan acciones: no se encontró una identidad única para esta clasificación.</p>}
-        </article>)}</>}
+        </article>)}</details>}
       {review.candidates.map(candidate => <article className="profile-card" key={candidate.player_id} style={{ ...cardStyle, border: "1px solid rgba(110,255,173,.3)", borderRadius: 14 }}>
         <h2 style={{ fontSize: "clamp(1.4rem,5vw,2.3rem)" }}>#{candidate.effective_rank} · {candidate.username}</h2>
         <p>ID de jugador: {candidate.player_id.slice(0,8)}</p>
@@ -195,11 +195,11 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
       <h3>Últimas 30 sesiones</h3>
       {review.recent.map(run => <RunEvidence key={run.id} run={run} />)}
     </section>}
-    <section className="profile-card" style={cardStyle}>
-      <h2>Clasificación oficial de la semana</h2>
+    <details className="profile-card" style={cardStyle}>
+      <summary>Consultar clasificación oficial del período seleccionado</summary>
       {ranking.length ? <ul>{ranking.map(row =>
         <li key={row.username}>{row.reviewRequired ? "Empate exacto" : `#${row.rank}`} · {row.username} · {row.weeklyTotal.toLocaleString("es-US")} puntos</li>,
       )}</ul> : <p>Sin resultados oficiales para esta semana.</p>}
-    </section>
+    </details>
   </main>;
 }
