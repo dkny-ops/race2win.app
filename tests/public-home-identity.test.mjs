@@ -24,3 +24,13 @@ test('home identity exposes only the public username of the verified account', a
   const context={ userId:'verified-user', supabase:{ from:table=>{ assert.equal(table,'profiles');return { select:columns=>{assert.equal(columns,'username');return {eq:(key,id)=>{assert.equal(key,'user_id');assert.equal(id,'verified-user');return {maybeSingle:async()=>({data:{username:'Player',email:'private@example.test'},error:null})}}}}}}}};
   const r=await load(context).GET(request('https://www.racetowin.app')); assert.deepEqual(await r.json(),{username:'Player'}); assert.match(r.headers.get('cache-control'),/no-store/);
 });
+test('Home does not show SIGN IN before identity has been checked on desktop or mobile', () => {
+  const source = readFileSync(new URL('../components/layout/home-identity.tsx', import.meta.url), 'utf8');
+  const compiled = { exports: {} };
+  const mocks = { '@/components/game/referral-sign-in-link': { ReferralSignInLink: () => 'SIGN IN' } };
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  new Function('exports','module','require',js)(compiled.exports, compiled, name => mocks[name] ?? require(name));
+  const React = require('react');
+  const { renderToString } = require('react-dom/server');
+  for (const mobile of [false,true]) assert.doesNotMatch(renderToString(React.createElement(compiled.exports.HomeIdentity,{mobile})), /SIGN IN/);
+});
