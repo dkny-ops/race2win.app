@@ -2690,3 +2690,13 @@ body:has(#share-compact) > .site-footer { display: none; }
  .flappy-game-page .flappy-inline-help:hover,
  .flappy-game-page a.button[href="/sign-in?next=%2Fgames%2Fflappy-race"]:hover {border-color:#a6ffcb!important;box-shadow:0 0 22px #20e47c90!important;}
 }
+
+/* Race To Win ready screen: align desktop Share and Scores control centers. */
+@media (min-width:721px) and (pointer:fine) {
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share,
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-scores-icon-button {
+  align-self:center;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+ }
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share > span {display:flex!important;align-items:center;justify-content:center;position:relative;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share > span > small {position:absolute;top:100%;white-space:nowrap;}
+}
