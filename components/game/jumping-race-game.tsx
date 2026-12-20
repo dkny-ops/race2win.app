@@ -6,6 +6,7 @@ import { ShareGameButton } from "./share-game-button";
 import { useReferralChances } from "./referral-chances";
 import { ShareBonusPrompt } from "./share-bonus-prompt";
 import { useAdblockGate } from "./adblock-gate";
+import { primeJumpingMusic, revealJumpingMusic } from "@/lib/game/jumping-race/music";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { gameCycleHomeUrl, recordCompletedRun } from "@/lib/game/game-over-cycle";
 import { claimGameAudio, releaseGameAudio } from "@/components/layout/site-audio";
@@ -408,7 +409,8 @@ export function JumpingRaceGame() {
       if (!musicIsAllowed()) {
         soundtrack.pause();
       } else if (game.current?.started && !game.current.over) {
-        void soundtrack.play().catch(() => undefined);
+        soundtrack.volume = 0.35;
+        revealJumpingMusic(soundtrack, true);
       }
     };
     window.addEventListener("rtw-site-audio-state", syncPreference);
@@ -503,9 +505,9 @@ export function JumpingRaceGame() {
     // Prime the existing soundtrack silently during the actual tap. Safari
     // may discard user activation while the asynchronous probe is running.
     const gestureSoundtrack = prepareMusic();
-    gestureSoundtrack.volume = 0;
-    if (musicIsAllowed()) void gestureSoundtrack.play().catch(() => undefined);
+    primeJumpingMusic(gestureSoundtrack, musicIsAllowed());
     if (!await checkAdblock()) { gestureSoundtrack.pause(); return; }
+    if (!mounted.current) { gestureSoundtrack.pause(); return; }
     setStarting(true);
     setEndPhase("idle");
     if (gameOverTimer.current !== null) { clearTimeout(gameOverTimer.current); gameOverTimer.current = null; }
@@ -515,12 +517,9 @@ export function JumpingRaceGame() {
     // Keep website music on the pre-game screen. Handoff starts only with
     // the player's PLAY gesture and its 3-2-1 countdown.
     claimGameAudio("jumping", soundtrack);
-    soundtrack.pause();
     soundtrack.currentTime = 0;
     soundtrack.volume = 0;
-    // Start silently while the click still carries a browser user gesture;
-    // it becomes audible only when the 3-2-1 countdown completes.
-    if (musicIsAllowed()) void soundtrack.play().catch(() => undefined);
+    // Keep the gesture-started element playing silently until GO.
     official.current = null;
     let courseSeed = 0;
     try {
@@ -563,6 +562,7 @@ export function JumpingRaceGame() {
         state.started = true;
         runStartedAt.current = performance.now();
         soundtrack.volume = musicIsAllowed() ? 0.35 : 0;
+        revealJumpingMusic(soundtrack, musicIsAllowed());
         setCountdown(null);
         setStatus("playing");
         countdownTimers.current = [];
