@@ -78,6 +78,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
   if (!auth) notFound();
 
   const filters = await searchParams;
+ const selectedWeek=filters.week;
   const week = parseFlappyWeek(filters.week) ?? previousFlappyWeek();
   const search = typeof filters.q === "string" ? filters.q.trim().slice(0, 50) : "";
   const playerId = isUuid(filters.player) ? filters.player : null;
@@ -116,7 +117,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
 
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL · JUMPING RACE</h1>
-    <WeeklyAdminOverview game="jumping-race" />
+    <WeeklyAdminOverview game="jumping-race" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
     <nav className="button-row" style={{ marginBottom: "1.25rem" }}>
       <Link href="/admin/prize-review/auth-401" className="button button--secondary">REVISAR ACCESOS 401 →</Link>
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
