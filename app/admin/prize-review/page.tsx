@@ -89,6 +89,7 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
     <h1>Panel de revisión semanal</h1>
     <WeeklyAdminOverview game="race-to-win" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
     <div className="button-row" style={{ marginTop: "1rem", marginBottom: "1.5rem" }}>
+      <Link className="button button--primary" href="/admin/statistics">PLATFORM STATISTICS →</Link>
       <Link className="button button--primary" href="/admin/prize-review/auth-401">REVISAR ACCESOS 401 →</Link>
       <Link className="button button--primary" href="/admin/prize-review/players">VER JUGADORES →</Link>
     </div>
