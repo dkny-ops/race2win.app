@@ -2700,3 +2700,13 @@ body:has(#share-compact) > .site-footer { display: none; }
  .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share > span {display:flex!important;align-items:center;justify-content:center;position:relative;}
  .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share > span > small {position:absolute;top:100%;white-space:nowrap;}
 }
+
+/* Race To Win: keep both ready-screen controls visible on wide desktop windows. */
+@media (min-width:981px) {
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready > .rtw-menu-actions {flex-direction:row;flex-wrap:wrap;align-items:center;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-play-wrap {flex:0 0 100%;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-game-local-share {display:inline-flex!important;align-items:center;justify-content:center;align-self:center;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-menu-actions > .rtw-scores-icon-button {align-self:center;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-game-local-share .rtw-share-text {display:none;}
+ .rtw-game-page .rtw-stage--ready .rtw-overlay--ready .rtw-game-local-share .rtw-share-card-icon {display:block;}
+}
