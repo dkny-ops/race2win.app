@@ -8,7 +8,7 @@ import { Auth401Review } from "@/app/admin/prize-review/auth-401/review";
 
 const cell = { padding: ".55rem", borderBottom: "1px solid #405469", textAlign: "left" as const };
 const weekBefore = (week:string, days:number) => { const d=new Date(week+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-days); return d.toISOString().slice(0,10); };
-export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-race"|"jumping-race"}) {
+export async function WeeklyAdminOverview({game,requestedWeek}:{requestedWeek?:string;game:"race-to-win"|"flappy-race"|"jumping-race"}) {
  const auth=await getAuthorizedPrizeAdmin();
  if(!auth)return null;
  const {admin}=auth;
@@ -18,7 +18,8 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  const flags=await admin.from("fraud_flags").select("player_id,severity,status,signal_summary,created_at").eq("game_id",id).in("status",["open","under_review","confirmed"]).order("created_at",{ascending:false}).limit(100);
  const names=await Promise.all((flags.data??[]).map(async f=>{const p=await admin.from("profiles").select("username").eq("user_id",f.player_id).maybeSingle();return p.data?.username??f.player_id;}));
  const current=currentNewYorkTournamentWeek();
- let week=weekBefore(current,7);
+ const validWeek=typeof requestedWeek==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek)&&Number.isFinite(Date.parse(requestedWeek+"T12:00:00Z"))&&new Date(requestedWeek+"T12:00:00Z").getUTCDay()===1&&requestedWeek<current;
+ let week=validWeek?requestedWeek!:weekBefore(current,7);
  const read=async(w:string)=>{
  if(game==="race-to-win")return await admin.from("weekly_tournament_totals").select("player_id,rank_position,weekly_total_score,tie_break_status").eq("game_id",id).eq("tournament_week_start",w).gte("rank_position",1).lte("rank_position",3).order("rank_position",{ascending:true}).limit(3);
  const result=await admin.rpc(game==="flappy-race"?"flappy_read_ranking":"jr_weekly_leaderboard",{p_week:w,p_page:1});
@@ -32,7 +33,7 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  return {data,error:null};
  };
  let totals=await read(week);
- if(!totals.error&&!totals.data?.length){week=weekBefore(current,14);totals=await read(week);}
+ if(!validWeek&&!totals.error&&!totals.data?.length){week=weekBefore(current,14);totals=await read(week);}
  const cards=await Promise.all((totals.data??[]).map(async t=>{
  const [profile,identity,daily]=await Promise.all([admin.from("profiles").select("username").eq("user_id",t.player_id).maybeSingle(),t.player_id?admin.auth.admin.getUserById(t.player_id):Promise.resolve({data:{user:null},error:null}),admin.from("daily_top_scores").select("tournament_day,daily_rank,score,validated_run_id").eq("game_id",id).eq("player_id",t.player_id).eq("tournament_week_start",week).lte("daily_rank",7).order("tournament_day").order("daily_rank").limit(49)]);
  const runIds=(daily.data??[]).map(d=>d.validated_run_id);
@@ -48,7 +49,7 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  const t=card?.t, profile=card?.profile, identity=card?.identity, daily=card?.daily, runs=card?.runs;
  const days=Array.from({length:7},(_,i)=>weekBefore(week,-i));
  const alerts=(flags.data??[]).filter(f=>t?.player_id&&f.player_id===t.player_id);
- return <article key={rank} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere",minWidth:0}}>
+ return <article key={rank} id={t?.player_id?"winner-"+t.player_id:undefined} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere",minWidth:0}}>
  <h3>#{rank} · {profile?.data?.username??(t&&"username" in t?String(t.username):"Sin jugador registrado")}</h3>
  <p>Correo confirmado: {identity?.data?.user?.email_confirmed_at?identity.data.user.email:"—"}</p>
  <p>Total semanal: <strong>{t?.weekly_total_score??"—"}</strong> · Desempate: {t?.tie_break_status??"—"}</p>
