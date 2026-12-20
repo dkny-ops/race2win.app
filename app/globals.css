@@ -2680,3 +2680,13 @@ body:has(#share-compact) > .site-footer { display: none; }
 .jumping-race-page .jumping-back-home{width:min(100%,240px)}
 .jumping-race-page .jumping-start-actions .rtw-play-count{left:4px;top:-17px}
 .jumping-race-page .jumping-start-actions button:hover,.jumping-race-page .jumping-start-actions > a:hover,.jumping-race-page .jumping-back-home:hover{border-color:#e2b8ff;box-shadow:0 0 22px #b65eff99}
+
+/* Desktop Flappy secondary controls */
+@media (min-width: 981px) {
+ .flappy-game-page .flappy-inline-help,
+ .flappy-game-page a.button[href="/sign-in?next=%2Fgames%2Fflappy-race"] {
+ border-color:#74ffa7!important;background:linear-gradient(180deg,#096e45,#052a23)!important;box-shadow:0 0 15px #20e47c65!important;color:#fff!important;
+ }
+ .flappy-game-page .flappy-inline-help:hover,
+ .flappy-game-page a.button[href="/sign-in?next=%2Fgames%2Fflappy-race"]:hover {border-color:#a6ffcb!important;box-shadow:0 0 22px #20e47c90!important;}
+}
