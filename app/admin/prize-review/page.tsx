@@ -19,7 +19,8 @@ function money(value: number | null) {
   return typeof value === "number" ? "$" + (value / 100).toFixed(2) : "Not allocated";
 }
 
-export default async function AdminPrizeReviewPage() {
+export default async function AdminPrizeReviewPage({searchParams}: {searchParams?: Promise<{week?:string|string[]}>} = {}) {
+ const selectedWeek=(await searchParams)?.week;
   const authorization = await getAuthorizedPrizeAdmin();
   if (!authorization) notFound();
   const { admin } = authorization;
@@ -86,7 +87,7 @@ export default async function AdminPrizeReviewPage() {
   return <section className="page-section shell narrow">
     <p className="eyebrow">OWNER REVIEW · READ ONLY</p>
     <h1>Panel de revisión semanal</h1>
-    <WeeklyAdminOverview game="race-to-win" />
+    <WeeklyAdminOverview game="race-to-win" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
     <div className="button-row" style={{ marginTop: "1rem", marginBottom: "1.5rem" }}>
       <Link className="button button--primary" href="/admin/prize-review/auth-401">REVISAR ACCESOS 401 →</Link>
       <Link className="button button--primary" href="/admin/prize-review/players">VER JUGADORES →</Link>
