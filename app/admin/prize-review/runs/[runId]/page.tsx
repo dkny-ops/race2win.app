@@ -1,6 +1,7 @@
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Auditoría de partida", robots: { index: false, follow: false } };
@@ -103,11 +104,12 @@ export default async function RunAuditPage({ params }: { params: Promise<{ runId
       <p><strong>Estado antifraude:</strong> {value(session?.anti_fraud_status)}</p>
       <p><strong>Entradas registradas:</strong> {value(session?.input_count)} · <strong>Digest:</strong> {value(session?.input_digest)}</p>
       <p><strong>Sesión:</strong> {value(session?.status)}{session?.invalidation_reason ? ` · ${session.invalidation_reason}` : ""}</p>
-      <p><strong>Alertas asociadas:</strong> {flags.length}</p>
+      <p><strong>Alertas asociadas:</strong> {flagsResult.error ? "No disponibles" : flags.length}</p>
     </details>
+    <AdminSecuritySignals flags={flags} available={!flagsResult.error} />
     <article className="profile-card" style={{ marginTop: "1rem", padding: "1rem" }}>
       <h2 style={{ fontSize: "1.2rem" }}>Alertas de fraude asociadas</h2>
-      {flags.length === 0 ? <p>No hay alertas vinculadas a esta sesión.</p> : flags.map((flag) =>
+      {flagsResult.error ? <p role="status">No se pudieron cargar las alertas de esta sesión.</p> : flags.length === 0 ? <p>No hay alertas vinculadas a esta sesión.</p> : flags.map((flag) =>
         <div key={flag.id} style={{ borderBottom: "1px solid rgba(255,255,255,.13)", padding: "0.5rem 0" }}>
           <p><strong>{flag.severity}</strong> · {flag.status}</p>
           <p>{flag.signal_summary}</p>

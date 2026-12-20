@@ -19,7 +19,7 @@ test("live unauthenticated START/CHECKPOINT/FINALIZE and raw score POST never wr
  for(const response of results){assert.equal(response.status,401);assert.equal((await response.json()).code,"unauthenticated");}
  assert.equal((await post("/api/flappy-race/leaderboard")).status,403);
 });
-test("Flappy owner review and closure routes conceal unauthenticated access and reject cross-origin requests",async()=>{
+test("Flappy owner review and closure APIs conceal unauthenticated access and reject cross-origin requests",async()=>{
  for(const route of ["/api/admin/flappy-race/review","/api/admin/flappy-race/close-week"]){
   assert.equal((await post(route)).status,404);
   // During a safe rolling deployment the previous 404 and the new explicit 403
@@ -27,5 +27,10 @@ test("Flappy owner review and closure routes conceal unauthenticated access and 
   // accept a cross-origin owner mutation.
   assert.ok([403,404].includes((await post(route,"https://invalid.example")).status));
  }
- assert.equal((await get("/admin/prize-review/flappy-race")).status,404);
+});
+test("Cloudflare independently challenges unauthenticated access to the Flappy admin page",async()=>{
+ const response=await get("/admin/prize-review/flappy-race");
+ assert.equal(response.status,403);
+ assert.equal(response.headers.get("cf-mitigated"),"challenge");
+ assert.match(response.headers.get("content-type")??"",/^text\/html\b/i);
 });

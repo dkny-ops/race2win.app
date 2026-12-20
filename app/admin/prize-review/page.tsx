@@ -1,6 +1,7 @@
 import { BalanceHistory } from "./balance-history";
 import { RtwCandidateRejection } from "@/components/game/rtw-candidate-rejection";
 import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
+import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { notFound } from "next/navigation";
 import { OwnerEmailCode } from "./owner-email-code";
@@ -38,7 +39,7 @@ export default async function AdminPrizeReviewPage() {
       .select("id,player_id,rank_position,amount_cents,status,allocation_status,award_type")
       .eq("game_id", game.id).eq("tournament_week_start", previousWeek),
     admin.from("fraud_flags")
-      .select("player_id,severity,status,signal_summary")
+      .select("player_id,severity,status,signal_summary,created_at")
       .eq("game_id", game.id).in("status", ["open", "under_review", "confirmed"]).limit(300),
     admin.from("payouts")
       .select("id,player_id,amount_cents,status,requested_at")
@@ -113,6 +114,7 @@ export default async function AdminPrizeReviewPage() {
         </div>
         <BalanceHistory playerId={entry.player_id} />
         <CompetitionIdentityEvidence actor={authorization.context.userId} player={entry.player_id} week={previousWeek} />
+        <AdminSecuritySignals flags={playerFlags} />
         <OtherGameAdminLinks playerId={entry.player_id} currentGame="race-to-win" />
         <h3 style={{ fontSize: "1rem" }}>Acciones del propietario</h3>
         <p></p>

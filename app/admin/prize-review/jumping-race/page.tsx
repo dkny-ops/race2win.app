@@ -9,6 +9,7 @@ import { OtherGameAdminLinks } from "@/components/game/other-game-admin-links";
 import { ReviewControls } from "./review-controls";
 import { JumpingPrizeControls } from "@/components/game/jumping-prize-controls";
 import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
+import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Jumping Race", robots: { index: false, follow: false } };
@@ -62,7 +63,8 @@ function RunEvidence({ run }: { run: Run }) {
       <p>Solo lectura. El servidor conserva la verificación humana vinculada a la sesión, reproduce las acciones y decide si el resultado se publica, se retiene o se rechaza.</p>
       <p><strong>Estado del resultado:</strong> {run.result_status ?? run.status}</p>
       <p><strong>Verificación humana:</strong> {run.verification_status ?? "Sin datos"}</p>
-      <p><strong>Señales antifraude:</strong> {Array.isArray(run.review_signals) && run.review_signals.length > 0 ? run.review_signals.join(" · ") : "Ninguna registrada"}</p>
+      <p><strong>Señales antifraude:</strong> {Array.isArray(run.review_signals) ? (run.review_signals.length > 0 ? run.review_signals.join(" · ") : "Ninguna registrada") : "No disponible"}</p>
+      <AdminSecuritySignals signals={Array.isArray(run.review_signals) ? run.review_signals.filter((code): code is string => typeof code === "string" && code.length <= 160).slice(0, 50) : null} />
       <p>La semilla, nonces, tokens y acciones crudas no se muestran en el panel.</p>
     </details>
   </details>;
@@ -100,7 +102,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
   const [balancesResult, winnersResult, flagsResult] = candidateIds.length ? await Promise.all([
     auth.admin.from("prize_balances").select("player_id,available_cents").in("player_id", candidateIds),
     auth.admin.from("provisional_winners").select("id,player_id,status,allocation_status").eq("game_id", gameResult.data.id).eq("tournament_week_start", week).eq("award_type", "weekly_tournament"),
-    auth.admin.from("fraud_flags").select("player_id").eq("game_id", gameResult.data.id).in("player_id", candidateIds).in("status", ["open", "under_review", "confirmed"]),
+    auth.admin.from("fraud_flags").select("player_id,severity,status,signal_summary,created_at").eq("game_id", gameResult.data.id).in("player_id", candidateIds).in("status", ["open", "under_review", "confirmed"]),
   ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (balancesResult.error || winnersResult.error || flagsResult.error) throw new Error("No se pudo consultar el estado financiero.");
   const balances = new Map((balancesResult.data ?? []).map(row => [row.player_id, row.available_cents]));
@@ -139,7 +141,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
             <div className="profile-card" style={cardStyle}><small>ALERTAS ABIERTAS</small><h3>{entry.player ? flagCounts.get(entry.player.user_id) ?? 0 : "—"}</h3></div>
             <div className="profile-card" style={cardStyle}><small>ESTADO</small><h3>{entry.reviewRequired ? "EMPATE · REVISIÓN" : "PENDIENTE DE ELEGIBILIDAD"}</h3></div>
           </div>
-          {entry.player ? <><BalanceHistory playerId={entry.player.user_id} /><CompetitionIdentityEvidence actor={auth.context.userId} player={entry.player.user_id} week={week} /><Link href={playerLink(entry.player.user_id)}>VER PARTIDAS Y EVIDENCIA →</Link></> : <p>No se habilitan acciones: no se encontró una identidad única para esta clasificación.</p>}
+          {entry.player ? <><BalanceHistory playerId={entry.player.user_id} /><CompetitionIdentityEvidence actor={auth.context.userId} player={entry.player.user_id} week={week} /><AdminSecuritySignals flags={(flagsResult.data ?? []).filter(flag => flag.player_id === entry.player!.user_id)} /><Link href={playerLink(entry.player.user_id)}>VER PARTIDAS Y EVIDENCIA →</Link></> : <p>No se habilitan acciones: no se encontró una identidad única para esta clasificación.</p>}
         </article>)}</>}
       {review.candidates.map(candidate => <article className="profile-card" key={candidate.player_id} style={{ ...cardStyle, border: "1px solid rgba(110,255,173,.3)", borderRadius: 14 }}>
         <h2 style={{ fontSize: "clamp(1.4rem,5vw,2.3rem)" }}>#{candidate.effective_rank} · {candidate.username}</h2>
@@ -152,6 +154,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
         <p>Estado del candidato: {states[candidate.state] ?? candidate.state}</p>
         <BalanceHistory playerId={candidate.player_id} />
         <CompetitionIdentityEvidence actor={auth.context.userId} player={candidate.player_id} week={week} />
+        <AdminSecuritySignals flags={(flagsResult.data ?? []).filter(flag => flag.player_id === candidate.player_id)} />
         <OtherGameAdminLinks playerId={candidate.player_id} currentGame="jumping-race" />
         <h3>VERIFICACIÓN Y PREMIOS</h3>
         <p>Estado: {states[candidate.state] ?? candidate.state}</p>

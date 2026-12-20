@@ -3,6 +3,7 @@ import { FlappyPrizeControls } from "./prize-controls";
 import { FlappyWeekCloseControl } from "@/components/game/flappy-admin-controls";
 import { FlappyAdminControls } from "@/components/game/flappy-admin-controls";
 import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
+import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
 import { BlockPlayerControl } from "../block-player-control";
 import { OtherGameAdminLinks } from "@/components/game/other-game-admin-links";
 import Link from "next/link";
@@ -98,7 +99,7 @@ export default async function FlappyReviewPage() {
         <div style={card}><small>ALERTAS ABIERTAS</small><h3>{t.playerId ? provisionalFlagCounts.get(t.playerId) ?? 0 : "—"}</h3></div>
         <div style={card}><small>ESTADO</small><h3>{t.reviewRequired?"EMPATE · REVISIÓN":"PENDIENTE DE CIERRE"}</h3></div>
       </div>
-      {t.playerId ? <><BalanceHistory playerId={t.playerId} /><CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} /></> : <p>La identidad del jugador no pudo cargarse; no se habilitan acciones administrativas.</p>}
+      {t.playerId ? <><BalanceHistory playerId={t.playerId} /><CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} /><AdminSecuritySignals flags={(flags.data??[]).filter(f=>f.player_id===t.playerId)} /></> : <p>La identidad del jugador no pudo cargarse; no se habilitan acciones administrativas.</p>}
       <p>La evidencia detallada, código de verificación, crédito y pago se habilitarán solo después del cierre seguro del período.</p>
     </article>)}</> : candidates.map(t=>{
       const prize=(winners.data??[]).find(x=>x.player_id===t.playerId&&x.award_type==="weekly_tournament");
@@ -115,6 +116,7 @@ export default async function FlappyReviewPage() {
         <p>Estado del candidato: {t.state==="pending_review"?"Pendiente de revisión":t.state==="approved"?"Aprobado":t.state==="rejected"?"Rechazado":"Revisión adicional"}</p>
         <BalanceHistory playerId={t.playerId} />
         <CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} />
+        <AdminSecuritySignals flags={alerts} />
         <OtherGameAdminLinks playerId={t.playerId} currentGame="flappy-race" />
         <FlappyPrizeControls playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={t.effectiveRank===1?500:t.effectiveRank===2?300:200} credited={prize?.status==="approved_for_payment"} winnerId={prize?.status==="approved_for_payment"?prize.id:undefined} />
         <BlockPlayerControl playerId={t.playerId} username={name(t.playerId)} />

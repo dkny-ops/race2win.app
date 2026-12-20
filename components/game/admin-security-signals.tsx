@@ -1,0 +1,21 @@
+type Flag = { severity?: string | null; status?: string | null; signal_summary?: string | null; created_at?: string | null };
+
+const descriptions: Record<string, { title: string; detail: string }> = {
+  high_lane_change_density: { title: "Cambios de carril muy frecuentes", detail: "El servidor registró al menos 80 cambios de carril y un promedio superior a 8 por segundo durante la partida." },
+  uniform_input_cadence: { title: "Ritmo de movimientos exactamente uniforme", detail: "En al menos 40 movimientos, los intervalos registrados fueron exactamente iguales. Revisa junto con las demás pruebas." },
+  high_input_density: { title: "Acciones muy frecuentes", detail: "El servidor registró al menos 180 acciones y un promedio superior a 24 por segundo durante la partida." },
+  uniform_action_cadence: { title: "Ritmo de acciones exactamente uniforme", detail: "En al menos 40 acciones, los intervalos registrados fueron exactamente iguales. Revisa junto con las demás pruebas." },
+  webdriver_reported: { title: "Automatización reportada por el navegador", detail: "Es una señal declarada por el navegador y puede ser incompleta o incorrecta. No prueba por sí sola quién jugó." },
+  untrusted_input_events: { title: "Eventos de entrada no confiables", detail: "Se registraron eventos identificados como no confiables. Una señal del navegador puede ser incompleta o manipulada." },
+};
+const severityLabels: Record<string, string> = { low: "Severidad baja", medium: "Severidad media", high: "Severidad alta", critical: "Severidad crítica" };
+const statusLabels: Record<string, string> = { open: "Abierta", under_review: "En revisión", confirmed: "Confirmada en el registro", dismissed: "Descartada", resolved: "Resuelta" };
+
+export function AdminSecuritySignals({ flags, signals, available = true }: { flags?: Flag[]; signals?: string[] | null; available?: boolean }) {
+  return <details style={{ margin: ".75rem 0", padding: ".85rem", border: "1px solid rgba(95,180,230,.35)", borderRadius: 12 }}>
+    <summary style={{ cursor: "pointer", fontWeight: 800 }}>SEÑALES DE SEGURIDAD · DETALLE PARA REVISIÓN</summary>
+    <p>Estas señales son indicios, no demuestran por sí solas que alguien hizo trampa ni que una partida fue humana. Revisa el contexto antes de decidir.</p>
+    {!available ? <p role="status">No se pudieron cargar las alertas. No interpretes esto como ausencia de riesgo.</p> : flags !== undefined ? (flags.length ? <><p>Alertas disponibles: {flags.length}. La consulta tiene un límite y puede incluir alertas de otras fechas; no es necesariamente un historial completo.</p><ul>{flags.map((flag, index) => { const summary = flag.signal_summary ?? "Sin detalle registrado"; const matched = Object.keys(descriptions).filter(code => summary.includes(code)); return <li key={index} style={{ marginBottom: ".6rem", overflowWrap: "anywhere" }}><strong>{severityLabels[flag.severity ?? ""] ?? flag.severity ?? "Severidad no disponible"} · {statusLabels[flag.status ?? ""] ?? flag.status ?? "Estado no disponible"}</strong><br />{summary}{matched.map(code => <p key={code}><strong>{descriptions[code].title}:</strong> {descriptions[code].detail}</p>)}{flag.created_at ? <><br /><small>Registrada: {flag.created_at}</small></> : null}</li>; })}</ul></> : <p>No hay alertas en los registros consultados. La consulta tiene un límite; esto no garantiza ausencia de fraude.</p>) : null}
+    {signals === null ? <p>Señales de comportamiento de esta partida: no disponibles en los datos consultados.</p> : signals !== undefined ? (signals.length ? <><p>Señales de comportamiento registradas para esta partida:</p><ul>{signals.map((code, index) => { const known = descriptions[code]; return <li key={`${code}-${index}`} style={{ marginBottom: ".65rem", overflowWrap: "anywhere" }}><strong>{known?.title ?? "Señal registrada sin descripción disponible"}</strong><br />{known?.detail ?? "Conserva el código para revisión; no hay explicación disponible para esta versión."}<br /><small>Código: {code}</small></li>; })}</ul></> : <p>No se registraron señales de comportamiento en esta partida. Esto no demuestra que la haya jugado una persona.</p>) : <p>El detalle de señales por partida se consulta en el historial o expediente de la partida, cuando está disponible.</p>}
+  </details>;
+}

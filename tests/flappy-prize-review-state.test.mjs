@@ -27,6 +27,7 @@ function load({authorized=true,state='approved',winnerStatus=null,rpcError=false
   'next/navigation':{notFound:()=>{throw missing;}},
   './prize-controls':{FlappyPrizeControls:controls},'@/components/game/flappy-admin-controls':{FlappyWeekCloseControl:()=>null},'@/components/game/competition-identity-evidence':{CompetitionIdentityEvidence:()=>null},'@/components/game/other-game-admin-links':{OtherGameAdminLinks:()=>null},'../balance-history':{BalanceHistory:()=>null},'../block-player-control':{BlockPlayerControl:()=>null},
   '@/lib/security/prize-admin':{getAuthorizedPrizeAdmin:async()=>authorized?{context:{userId:actor},admin}:null},
+  '@/components/game/admin-security-signals':{AdminSecuritySignals:()=>null},
   '@/lib/competition/scores':{currentNewYorkTournamentWeek:()=> '2026-10-26'},
  };
  const source=readFileSync(new URL('../app/admin/prize-review/flappy-race/page.tsx',import.meta.url),'utf8');

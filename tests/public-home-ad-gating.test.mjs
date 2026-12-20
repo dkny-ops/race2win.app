@@ -29,7 +29,7 @@ test("ad code remains absent without opt-in, while disabled, or before legacy se
   }
 });
 
-test("an opted-in visitor receives exactly one device banner and Social Bar", async () => {
+test("an opted-in visitor receives the device banner, Social Bar and one original interstitial script", async () => {
   const pc = await render({ consent: "yes" });
   const mobile = await render({ consent: "yes", mobile: true });
   assert.match(pc, /20fdc8466532d667caf530613bd017bb/);
@@ -38,6 +38,8 @@ test("an opted-in visitor receives exactly one device banner and Social Bar", as
   assert.doesNotMatch(mobile, /20fdc8466532d667caf530613bd017bb/);
   for (const html of [pc, mobile]) {
     assert.match(html, /ccdda1c9edab615458fc5b1cc4ddadc7/);
+    assert.equal((html.match(/ecff075d57bc2443ebe9e8e43a43bc1d/g) ?? []).length, 1);
+    assert.match(html, /<script data-cfasync="false" src="https:\/\/bauval\.org\/14\/ecff075d57bc2443ebe9e8e43a43bc1d"><\/script>/);
     assert.doesNotMatch(html, /<iframe/i);
   }
 });
