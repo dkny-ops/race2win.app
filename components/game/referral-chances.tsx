@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { claimPendingReferral } from "@/lib/game/referral-claim-client";
 import { ShareBonusPrompt } from "./share-bonus-prompt";
 
@@ -12,7 +13,13 @@ export function useReferralChances(game: "race-to-win" | "flappy-race" | "jumpin
     const controller = new AbortController();
     async function refresh() {
       try {
+        // Client session presence only avoids unnecessary guest requests.
+        // The API continues to verify identity and enforce all ticket rules.
+        const { data: { session } } = await createClient().auth.getSession();
+        if (!alive) return;
+        if (!session) { setChances(null); return; }
         await claimPendingReferral();
+        if (!alive) return;
         const response = await fetch(`/api/referrals/chances?game=${encodeURIComponent(game)}`, { cache: "no-store", credentials: "same-origin", signal: controller.signal });
         if (!response.ok) { if (alive) setChances(null); return; }
         const data: unknown = await response.json();
