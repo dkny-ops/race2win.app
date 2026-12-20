@@ -1,59 +1,30 @@
-import Link from "next/link";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
-
-type GameSlug = "race-to-win" | "flappy-race" | "jumping-race";
-
-const labels: Record<GameSlug, string> = {
-  "race-to-win": "RACE TO WIN",
-  "flappy-race": "FLAPPY RACE",
-  "jumping-race": "JUMPING RACE",
-};
-
-function dossierLink(slug: GameSlug, playerId: string) {
-  const player = encodeURIComponent(playerId);
-  if (slug === "race-to-win") return `/admin/prize-review/players?q=${player}`;
-  if (slug === "flappy-race") return `/admin/prize-review/flappy-race/players?q=${player}`;
-  return `/admin/prize-review/jumping-race?player=${player}`;
-}
-
-export async function OtherGameAdminLinks({ playerId, currentGame, week }: { playerId: string; currentGame: GameSlug; week?: string }) {
-  const authorization = await getAuthorizedPrizeAdmin();
-  if (!authorization) return null;
-
-  const { admin } = authorization;
-  const { data: games, error: gamesError } = await admin
-    .from("games")
-    .select("id,slug")
-    .in("slug", ["race-to-win", "flappy-race", "jumping-race"]);
-  if (gamesError || !games) return null;
-
-  const byId = new Map(games.map(game => [game.id, game.slug as GameSlug]));
-  const query = admin
-    .from("provisional_winners")
-    .select("game_id,status,rank_position,amount_cents,tournament_week_start")
-    .eq("player_id", playerId)
-    .eq("award_type", "weekly_tournament")
-    .in("game_id", games.map(game => game.id));
-  const { data: awards, error: awardsError } = await (week ? query.eq("tournament_week_start",week) : query.order("tournament_week_start",{ascending:false}).limit(100));
-  if (awardsError) return <p role="alert">No se pudieron consultar premios de otros juegos.</p>;
-
-  const provisionalWins = new Set(
-    (awards ?? [])
-      .filter(award => award.status !== "disqualified")
-      .map(award => byId.get(award.game_id))
-      .filter((slug): slug is GameSlug => Boolean(slug)),
-  );
-  const otherGames = (Object.keys(labels) as GameSlug[]).filter(slug => slug !== currentGame);
-
-  return <section className="profile-card" style={{ padding: "1rem", marginTop: "1rem" }}>
-    <h3>OTROS JUEGOS DEL JUGADOR</h3>
-    <p>Estos enlaces son privados y solo abren expedientes administrativos del mismo jugador.</p>
-    {week && <p>Semana: {week}. Solo premios registrados; una clasificación sin expediente todavía puede estar pendiente de cierre.</p>}
-    {(awards ?? []).filter(a=>a.status!=="disqualified").map((a,i)=><p key={i}>{labels[byId.get(a.game_id) as GameSlug]} · #{a.rank_position??"—"} · ${(Number(a.amount_cents)/100).toFixed(2)} · {a.status} · {a.tournament_week_start}</p>)}
-    <div className="button-row">
-      {otherGames.map(slug => <Link key={slug} className="button button--secondary" href={dossierLink(slug, playerId)+(week&&slug==="jumping-race"?"&week="+encodeURIComponent(week):"")}>
-        {provisionalWins.has(slug) ? `GANADOR PROVISIONAL EN ${labels[slug]} →` : `VER ${labels[slug]} →`}
-      </Link>)}
-    </div>
-  </section>;
+import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
+type GameSlug = "race-to-win"|"flappy-race"|"jumping-race";
+const labels:Record<GameSlug,string>={"race-to-win":"RTW","flappy-race":"FLAPPY","jumping-race":"JUMPING"};
+const amounts:Record<number,number>={1:500,2:300,3:200};
+export async function OtherGameAdminLinks({playerId,currentGame,week}:{playerId:string;currentGame:GameSlug;week?:string}){
+ const auth=await getAuthorizedPrizeAdmin();if(!auth)return null;
+ const {admin}=auth;
+ const d=new Date(currentNewYorkTournamentWeek()+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-7);
+ const period=week??d.toISOString().slice(0,10);
+ const [games,profile]=await Promise.all([admin.from("games").select("id,slug").in("slug",Object.keys(labels)),admin.from("profiles").select("username").eq("user_id",playerId).maybeSingle()]);
+ if(games.error||profile.error||!profile.data)return <p>Otros premios: consulta no disponible.</p>;
+ const awards=await admin.from("provisional_winners").select("game_id,status,rank_position,amount_cents").eq("player_id",playerId).eq("award_type","weekly_tournament").eq("tournament_week_start",period);
+ if(awards.error)return <p>Otros premios: consulta no disponible.</p>;
+ const results=await Promise.all((games.data??[]).filter(g=>g.slug!==currentGame).map(async g=>{
+ const slug=g.slug as GameSlug;
+ const award=awards.data?.find(a=>a.game_id===g.id);
+ if(award&&["disqualified","expired"].includes(award.status))return null;
+ let rank=award?.rank_position;
+ if(!rank){
+ if(slug==="race-to-win"){const r=await admin.from("weekly_tournament_totals").select("rank_position").eq("game_id",g.id).eq("player_id",playerId).eq("tournament_week_start",period).maybeSingle();if(r.error)return {error:true as const,slug};rank=r.data?.rank_position;}
+ else{const r=await admin.rpc(slug==="flappy-race"?"flappy_read_ranking":"jr_weekly_leaderboard",{p_week:period,p_page:1});if(r.error)return {error:true as const,slug};const entries=Array.isArray(r.data?.entries)?r.data.entries:[];rank=entries.find((e:{username:string;rank:number})=>e.username===profile.data?.username)?.rank;}
+ }
+ if(!rank||!amounts[rank])return null;
+ const expected=amounts[rank];const mismatch=!!award&&award.amount_cents!==expected;
+ const base=slug==="race-to-win"?"/admin/prize-review":"/admin/prize-review/"+slug;
+ return {slug,expected,mismatch,href:base+"?week="+encodeURIComponent(period)+"#winner-"+encodeURIComponent(playerId)};
+ }));
+ return <section style={{margin:"1rem 0"}}><h4>PREMIOS EN OTROS JUEGOS</h4><div className="button-row">{results.map(r=>!r?null:"error" in r?<span key={r.slug}>{labels[r.slug]}: no disponible</span>:<div key={r.slug}><a className="button button--secondary" href={r.href}>{labels[r.slug]} +${r.expected/100}</a>{r.mismatch&&<p role="alert">Importe histórico distinto; revisar expediente. No es saldo acreditado.</p>}</div>)}</div>{results.every(r=>r===null)&&<p>Sin otros premios identificados.</p>}<small>Importes según puestos actuales; sujetos a revisión. Semana {period}.</small></section>;
 }
