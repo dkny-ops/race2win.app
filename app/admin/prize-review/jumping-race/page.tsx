@@ -132,7 +132,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
       <h2>Expedientes de premios</h2>
       <p>{review.enabled ? (review.frozen ? "Clasificación de premios congelada." : "Semana sin clasificación de premios congelada.") : "Programa de premios desactivado."}</p>
       {!review.enabled && <JumpingPrizeControls enabled={false} week={week} />}
-      {canClose && <ReviewControls key={week} week={week} />}
+      {canClose && <p role="status">Cierre automático pendiente. El servidor procesa la semana anterior sin intervención manual; los premios requieren revisión humana.</p>}
       {review.ties > 0 && <p>Jugadores con empate exacto pendientes de revisión: {review.ties}.</p>}
       {review.candidates.length === 0 && <><h2>CLASIFICACIÓN PROVISIONAL DE LA SEMANA</h2><p>Estos son los tres primeros del ranking verificado. No son premios ni se pueden acreditar hasta que el programa esté activo desde el período correspondiente y la semana se cierre de forma segura.</p>
         {provisional.length === 0 ? <p>No hay candidatos de premios para esta semana.</p> : provisional.map(entry => <article className="profile-card" key={entry.username} style={{ ...cardStyle, border: "1px solid rgba(110,255,173,.3)", borderRadius: 14 }}>
