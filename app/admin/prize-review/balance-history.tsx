@@ -1,3 +1,4 @@
+import { GlobalPaymentButton } from "./global-payment-button";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 
 type LedgerRow = { id:string;game_id:string;provisional_winner_id:string|null;payout_id:string|null;entry_type:string;amount_cents:number;created_at:string;reason:string|null };
@@ -44,6 +45,7 @@ export async function BalanceHistory({playerId}:{playerId:string}){
   <p style={{fontWeight:800,marginBottom:".35rem"}}>BALANCE GLOBAL DEL JUGADOR · TODOS LOS JUEGOS</p>
   <p style={{fontSize:"clamp(1.5rem,4vw,2rem)",fontWeight:900,margin:".25rem 0"}}>{cash(Number(balance.data?.available_cents??0))}</p>
   <p style={{fontSize:".85rem",opacity:.85}}>Saldo disponible acreditado en la cartera compartida. No incluye premios pendientes de aprobación. Los pagos registrados se descuentan del saldo.</p>
+  <GlobalPaymentButton playerId={playerId} amountCents={Number(balance.data?.available_cents??0)} />
   <details style={{marginTop:".75rem"}}>
   <summary style={{cursor:"pointer",fontWeight:800}}>VER HISTORIAL PRIVADO DEL BALANCE</summary>
   <p>Solo administrador. Premios acreditados, fecha, torneo, puntuación y pagos registrados. Los movimientos permanecen después de pagar.</p>
