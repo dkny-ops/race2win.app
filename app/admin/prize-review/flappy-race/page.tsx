@@ -1,7 +1,6 @@
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { BalanceHistory } from "../balance-history";
 import { FlappyPrizeControls } from "./prize-controls";
-import { FlappyWeekCloseControl } from "@/components/game/flappy-admin-controls";
 import { FlappyAdminControls } from "@/components/game/flappy-admin-controls";
 import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
 import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
@@ -84,16 +83,16 @@ export default async function FlappyReviewPage() {
     <p>Ganadores de la semana del {previousWeek}. Solo se muestran los primeros tres puestos; premios sujetos a revisión humana.</p>
     {retainedRuns.length > 0 && <section className="profile-card" style={{...card, border:"1px solid rgba(255,193,7,.55)"}}>
       <h2>PARTIDAS RETENIDAS ANTES DEL CIERRE</h2>
-      <p>Estas {retainedRuns.length} partidas no están abiertas: el servidor las retuvo para una decisión humana. Revísalas antes de cerrar la semana. Aprobar solo incluye un replay que el servidor ya confirmó; rechazar no modifica balances ni ejecuta pagos.</p>
+      <p>Estas {retainedRuns.length} partidas no están abiertas: el servidor las retuvo para una decisión humana. Revísalas para permitir el cierre automático. Aprobar solo incluye un replay que el servidor ya confirmó; rechazar no modifica balances ni ejecuta pagos.</p>
       {retainedRuns.map(run => <details key={run.session_id} style={{margin:".75rem 0"}}>
         <summary>{fmt(run.completed_at)} · {run.score.toLocaleString("en-US")} puntos · {run.verification === "replay_verified" ? "replay verificado" : "replay no verificable"}</summary>
         <p>Sesión: {run.session_id.slice(0, 8)} · Estado: {run.eligibility}</p>
         <FlappyAdminControls sessionId={run.session_id} replayMatches={run.verification === "replay_verified"} />
       </details>)}
     </section>}
-    <FlappyWeekCloseControl week={previousWeek} />
+    <h2>ESTADO DEL CIERRE AUTOMÁTICO</h2><p role="status">{candidates.length ? "Expedientes disponibles para revisión humana." : retainedRuns.length ? "Pendiente de revisión de partidas retenidas." : "Sin expedientes disponibles; el servidor procesa el cierre automáticamente."}</p>
     <p style={{ fontSize: ".9rem", opacity: .8 }}>El cierre congela únicamente la clasificación del período. No acredita balances ni ejecuta pagos; después abre los expedientes de los tres candidatos para revisión manual.</p>
-    {candidates.length===0 ? <><h2>CLASIFICACIÓN PROVISIONAL DE LA SEMANA</h2><p>Estos son los tres primeros del ranking verificado. Las acciones de premio permanecen bloqueadas hasta que todos los resultados pendientes se revisen y la semana se cierre formalmente.</p>{provisional.length === 0 ? <p>No hay resultados verificables para esta semana.</p> : provisional.map(t => <article className="profile-card" key={t.username} style={{padding:"1.25rem",marginBottom:"1rem",border:"1px solid rgba(110,255,173,.3)",borderRadius:14}}>
+    {candidates.length===0 ? <details><summary>Consultar clasificación del período de revisión y evidencia adicional</summary><p>Estos son los tres primeros del ranking verificado. Las acciones de premio permanecen bloqueadas hasta que todos los resultados pendientes se revisen y la semana se cierre formalmente.</p>{provisional.length === 0 ? <p>No hay resultados verificables para esta semana.</p> : provisional.map(t => <article className="profile-card" key={t.username} style={{padding:"1.25rem",marginBottom:"1rem",border:"1px solid rgba(110,255,173,.3)",borderRadius:14}}>
       <h2 style={{fontSize:"clamp(1.4rem,5vw,2.3rem)"}}>#{t.rank} · {t.username}</h2>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:".75rem"}}>
         <div style={card}><small>TOTAL SEMANAL</small><h3>{t.weeklyTotal.toLocaleString("en-US")}</h3></div>
@@ -103,7 +102,7 @@ export default async function FlappyReviewPage() {
       </div>
       {t.playerId ? <><BalanceHistory playerId={t.playerId} /><CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} /><AdminSecuritySignals flags={(flags.data??[]).filter(f=>f.player_id===t.playerId)} /></> : <p>La identidad del jugador no pudo cargarse; no se habilitan acciones administrativas.</p>}
       <p>La evidencia detallada, código de verificación, crédito y pago se habilitarán solo después del cierre seguro del período.</p>
-    </article>)}</> : candidates.map(t=>{
+    </article>)}</details> : candidates.map(t=>{
       const prize=(winners.data??[]).find(x=>x.player_id===t.playerId&&x.award_type==="weekly_tournament");
       const alerts=(flags.data??[]).filter(x=>x.player_id===t.playerId);
       const top=(daily.data??[]).filter(x=>x.player_id===t.playerId);
