@@ -15,19 +15,30 @@ export async function WeeklyAdminOverview({game}:{game:"race-to-win"|"flappy-rac
  const names=await Promise.all((flags.data??[]).map(async f=>{const p=await admin.from("profiles").select("username").eq("user_id",f.player_id).maybeSingle();return p.data?.username??f.player_id;}));
  const current=currentNewYorkTournamentWeek();
  let week=weekBefore(current,7);
- const read=(w:string)=>admin.from("weekly_tournament_totals").select("player_id,rank_position,weekly_total_score,tie_break_status").eq("game_id",id).eq("tournament_week_start",w).gte("rank_position",1).lte("rank_position",3).order("rank_position",{ascending:true}).limit(3);
+ const read=async(w:string)=>{
+ if(game==="race-to-win")return await admin.from("weekly_tournament_totals").select("player_id,rank_position,weekly_total_score,tie_break_status").eq("game_id",id).eq("tournament_week_start",w).gte("rank_position",1).lte("rank_position",3).order("rank_position",{ascending:true}).limit(3);
+ const result=await admin.rpc(game==="flappy-race"?"flappy_read_ranking":"jr_weekly_leaderboard",{p_week:w,p_page:1});
+ if(result.error)return {data:[],error:result.error};
+ const entries=Array.isArray(result.data?.entries)?result.data.entries:[];
+ const top=entries.filter((e:{rank:number;username:string;weeklyTotal:number})=>Number.isInteger(e.rank)&&e.rank>=1&&e.rank<=3&&typeof e.username==="string"&&typeof e.weeklyTotal==="number");
+ const data=await Promise.all(top.map(async(e:{rank:number;username:string;weeklyTotal:number;reviewRequired?:boolean})=>{
+ const p=await admin.from("profiles").select("user_id").eq("username",e.username).maybeSingle();
+ return {player_id:p.data?.user_id??"",rank_position:e.rank,weekly_total_score:e.weeklyTotal,tie_break_status:e.reviewRequired?"Revisión pendiente":"Clasificación provisional",username:e.username};
+ }));
+ return {data,error:null};
+ };
  let totals=await read(week);
  if(!totals.error&&!totals.data?.length){week=weekBefore(current,14);totals=await read(week);}
  const cards=await Promise.all((totals.data??[]).map(async t=>{
- const [profile,identity,daily]=await Promise.all([admin.from("profiles").select("username").eq("user_id",t.player_id).maybeSingle(),admin.auth.admin.getUserById(t.player_id),admin.from("daily_top_scores").select("tournament_day,daily_rank,score,validated_run_id").eq("game_id",id).eq("player_id",t.player_id).eq("tournament_week_start",week).lte("daily_rank",7).order("tournament_day").order("daily_rank").limit(49)]);
+ const [profile,identity,daily]=await Promise.all([admin.from("profiles").select("username").eq("user_id",t.player_id).maybeSingle(),t.player_id?admin.auth.admin.getUserById(t.player_id):Promise.resolve({data:{user:null},error:null}),admin.from("daily_top_scores").select("tournament_day,daily_rank,score,validated_run_id").eq("game_id",id).eq("player_id",t.player_id).eq("tournament_week_start",week).lte("daily_rank",7).order("tournament_day").order("daily_rank").limit(49)]);
  const runIds=(daily.data??[]).map(d=>d.validated_run_id);
  const runs=runIds.length?await admin.from("validated_runs").select("id,elapsed_ms,distance_millimeters,eligibility_status").in("id",runIds):{data:[],error:null};
  return {t,profile,identity,daily,runs};
  }));
  return <section style={{margin:"1rem 0"}}>
  <h2 style={{fontSize:"1.5rem"}}>GANADORES SEMANALES · CONSULTA HISTÓRICA</h2><p>Semana del {week}. Clasificación de consulta; no autoriza premios ni modifica el período de los controles existentes.</p>
- {totals.error?<p role="alert">Clasificación no disponible.</p>:!cards.length?<p>No hay clasificación registrada en las dos semanas anteriores.</p>:cards.map(({t,profile,identity,daily,runs})=><article key={t.player_id} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere"}}>
- <h3>#{t.rank_position} · {profile.data?.username??"Usuario no disponible"}</h3><p>Correo confirmado: {identity.data?.user?.email_confirmed_at?identity.data.user.email:"No disponible"}</p><p>Total semanal: <strong>{t.weekly_total_score}</strong> · Desempate: {t.tie_break_status??"No disponible"}</p>
+ {totals.error?<p role="alert">Clasificación no disponible.</p>:!cards.length?<p>No hay clasificación registrada en las dos semanas anteriores.</p>:cards.map(({t,profile,identity,daily,runs})=><article key={t.rank_position} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere"}}>
+ <h3>#{t.rank_position} · {profile.data?.username??("username" in t?String(t.username):"Usuario no disponible")}</h3><p>Correo confirmado: {identity.data?.user?.email_confirmed_at?identity.data.user.email:"No disponible"}</p><p>Total semanal: <strong>{t.weekly_total_score}</strong> · Desempate: {t.tie_break_status??"No disponible"}</p>
  {daily.error?<p>Partidas no disponibles.</p>:!daily.data?.length?<p>Sin Top 7 diario registrado.</p>:[...new Set(daily.data.map(d=>d.tournament_day))].map(day=>{const rows=(daily.data??[]).filter(d=>d.tournament_day===day);return <section key={day}><h4>{day} · Total diario: {rows.reduce((s,d)=>s+d.score,0)}</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Top","Puntos","Tiempo (s)","Distancia (m)","Estado"].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead><tbody>{rows.map(d=>{const run=runs.data?.find(r=>r.id===d.validated_run_id);return <tr key={d.daily_rank}>{[d.daily_rank,d.score,run?.elapsed_ms==null?"—":(run.elapsed_ms/1000).toFixed(2),run?.distance_millimeters==null?"—":(run.distance_millimeters/1000).toFixed(2),run?.eligibility_status??"No disponible"].map((v,i)=><td key={i} style={cell}>{v}</td>)}</tr>})}</tbody></table></div></section>})}
  <h4>Observaciones del sistema</h4>{flags.error?<p>No disponibles.</p>:(flags.data??[]).filter(f=>f.player_id===t.player_id).length?(flags.data??[]).filter(f=>f.player_id===t.player_id).map((f,i)=><p key={i}>{f.created_at} · {f.severity} · {f.status} · {f.signal_summary}</p>):<p>Sin alertas en los registros consultados.</p>}
  </article>)}
