@@ -12,6 +12,7 @@ import { OtherGameAdminLinks } from "@/components/game/other-game-admin-links";
 import Link from "next/link";
 import { ROUTES } from "@/lib/routes";
 import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
+import { parseFlappyWeek } from "@/lib/game/flappy/tournament";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin Prize Review", robots: { index: false, follow: false } };
@@ -29,7 +30,8 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
   const week = currentNewYorkTournamentWeek();
   const monday = new Date(week + "T12:00:00Z");
   monday.setUTCDate(monday.getUTCDate() - 7);
-  const previousWeek = monday.toISOString().slice(0, 10);
+  const requested = parseFlappyWeek(selectedWeek);
+  const previousWeek = requested && requested < week ? requested : monday.toISOString().slice(0, 10);
 
   const { data: game, error: gameError } = await admin.from("games")
     .select("id").eq("slug", "race-to-win").maybeSingle();
@@ -86,15 +88,16 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
   const identities = new Map(identitiesList.map((entry) => [entry.id, entry]));
 
   return <section className="page-section shell narrow">
-    <p className="eyebrow">OWNER REVIEW · READ ONLY</p>
+    <p className="eyebrow">OWNER REVIEW · MANUAL APPROVAL</p>
     <h1>Panel de revisión semanal</h1>
     <WeeklyAdminOverview game="race-to-win" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
+    <form method="get" className="profile-form" style={{margin:"1rem 0"}}><label>Semana de revisión (lunes) <input name="week" type="date" defaultValue={previousWeek} max={monday.toISOString().slice(0,10)} required /></label><button className="button" type="submit">VER SEMANA</button></form>
     <div className="button-row" style={{ marginTop: "1rem", marginBottom: "1.5rem" }}>
       <Link className="button button--primary" href="/admin/statistics">PLATFORM STATISTICS →</Link>
       <Link className="button button--primary" href="/admin/prize-review/auth-401">REVISAR ACCESOS 401 →</Link>
       <Link className="button button--primary" href="/admin/prize-review/players">VER JUGADORES →</Link>
     </div>
-    <p>Semana del {previousWeek} · Resumen de ganadores y premios. Solo lectura: este panel no ejecuta pagos ni modifica balances.</p>
+    <p>Semana del {previousWeek} · Resumen de ganadores y premios. Las acciones autorizadas acreditan premios; este panel nunca envía dinero.</p>
     {(totals.data ?? []).length === 0 ? <p>No ranked players for this week.</p> : (totals.data ?? []).map((entry) => {
       const winner = (winners.data ?? []).find((w) => w.player_id === entry.player_id && w.award_type === "weekly_tournament");
       const playerFlags = (flags.data ?? []).filter((flag) => flag.player_id === entry.player_id);
@@ -125,7 +128,7 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
         <OtherGameAdminLinks playerId={entry.player_id} currentGame="race-to-win" />
         <h3 style={{ fontSize: "1rem" }}>Acciones del propietario</h3>
         <p></p>
-        <OwnerEmailCode playerId={entry.player_id} winnerId={winner?.id} />
+        <OwnerEmailCode key={previousWeek+":"+entry.player_id} playerId={entry.player_id} week={previousWeek} credited={winner?.status==="approved_for_payment" || winner?.status==="paid"} closed={["paid","expired","disqualified"].includes(winner?.status??"")} />
         <BlockPlayerControl playerId={entry.player_id} username={name} />
         <RtwCandidateRejection player={entry.player_id} week={previousWeek} />
         <details><summary>Historial de decisiones del expediente semanal</summary>

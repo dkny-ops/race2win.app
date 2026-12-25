@@ -37,6 +37,7 @@ function load({authorized=true,state='approved',winnerStatus=null,rpcError=false
   '@/components/game/admin-security-signals':{AdminSecuritySignals:()=>null},
   '@/lib/competition/scores':{currentNewYorkTournamentWeek:()=> '2026-10-26'},
   '@/lib/competition/weekly-prizes':schedule.exports,
+  '@/lib/game/flappy/tournament':{parseFlappyWeek:value=>typeof value==='string'?value:null},
  };
  const source=readFileSync(new URL('../app/admin/prize-review/flappy-race/page.tsx',import.meta.url),'utf8');
  new Function('exports','module','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(compiled.exports,compiled,name=>name in imports?imports[name]:assert.fail(name));

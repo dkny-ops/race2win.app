@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { isUuid, NO_STORE_HEADERS, readBoundedJson } from "@/lib/competition/server";
 import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
+import { parseFlappyWeek } from "@/lib/game/flappy/tournament";
 import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
@@ -12,10 +13,11 @@ export async function POST(request: Request) {
     const body = await readBoundedJson(request);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({message:"Invalid request"},{status:400,headers:NO_STORE_HEADERS});
     const b = body as Record<string,unknown>;
-    if (Object.keys(b).length !== 2 || !isUuid(b.playerId) || b.confirmedReviewed !== true) return NextResponse.json({message:"Review confirmation required"},{status:400,headers:NO_STORE_HEADERS});
-    const monday = new Date(currentNewYorkTournamentWeek()+"T12:00:00Z");
-    monday.setUTCDate(monday.getUTCDate()-7);
-    const week = monday.toISOString().slice(0,10);
+    if (Object.keys(b).length !== 3 || !isUuid(b.playerId) || b.confirmedReviewed !== true || !parseFlappyWeek(b.week)) return NextResponse.json({message:"Review confirmation required"},{status:400,headers:NO_STORE_HEADERS});
+    const week = parseFlappyWeek(b.week)!;
+    if (week >= currentNewYorkTournamentWeek()) return NextResponse.json({message:"Week not closed"},{status:409,headers:NO_STORE_HEADERS});
+    const identity = await auth.admin.rpc("rtw_weekly_prize_identity", {p_actor:auth.context.userId,p_game:"race-to-win",p_week:week,p_player:b.playerId,p_confirm:false});
+    if (identity.error || identity.data?.eligible !== true || identity.data?.verified !== true) return NextResponse.json({message:"Weekly identity verification required"},{status:409,headers:NO_STORE_HEADERS});
     const {data:game,error:gameError} = await auth.admin.from("games").select("id").eq("slug","race-to-win").single();
     if (gameError || !game) throw new Error("Game unavailable");
     const {data:candidates,error:rankError} = await auth.admin.rpc("rtw_admin_read_winner_candidates", {p_actor:auth.context.userId,p_week:week});

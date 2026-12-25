@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
+import { parseFlappyWeek } from "@/lib/game/flappy/tournament";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Flappy Race", robots: { index: false, follow: false } };
@@ -25,7 +26,8 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
   const gameId = game.data.id;
   const monday = new Date(currentNewYorkTournamentWeek()+"T12:00:00Z");
   monday.setUTCDate(monday.getUTCDate()-7);
-  const previousWeek = monday.toISOString().slice(0,10);
+  const requested = parseFlappyWeek(selectedWeek);
+  const previousWeek = requested && requested < currentNewYorkTournamentWeek() ? requested : monday.toISOString().slice(0,10);
   const [totals,flags,winners,daily,prizeReview,pendingRunsFirstPage,pendingRunsSecondPage] = await Promise.all([
     admin.from("weekly_tournament_totals").select("player_id,tournament_week_start,weekly_total_score,rank_position,tie_break_status").eq("game_id",gameId).eq("tournament_week_start",previousWeek).gte("rank_position",1).lte("rank_position",3).order("rank_position",{ascending:true}).limit(3),
     admin.from("fraud_flags").select("player_id,severity,status,signal_summary,created_at").eq("game_id",gameId).in("status",["open","under_review","confirmed"]).limit(100),
@@ -77,6 +79,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL</h1>
     <WeeklyAdminOverview game="flappy-race" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
+    <form method="get" className="profile-form" style={{margin:"1rem 0"}}><label>Semana de revisión (lunes) <input name="week" type="date" defaultValue={previousWeek} max={monday.toISOString().slice(0,10)} required /></label><button className="button" type="submit">VER SEMANA</button></form>
     <div className="button-row" style={{marginBottom:"1.25rem"}}>
       <Link href="/admin/prize-review/auth-401" className="button button--secondary">REVISAR ACCESOS 401 →</Link>
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
@@ -121,7 +124,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
         <CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} />
         <AdminSecuritySignals flags={alerts} />
         <OtherGameAdminLinks playerId={t.playerId} currentGame="flappy-race" />
-        <FlappyPrizeControls playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={weeklyPrizeCentsForRank(t.effectiveRank)??0} credited={prize?.status==="approved_for_payment"} winnerId={prize?.status==="approved_for_payment"?prize.id:undefined} />
+        <FlappyPrizeControls key={previousWeek+":"+t.playerId} playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={weeklyPrizeCentsForRank(t.effectiveRank)??0} credited={prize?.status==="approved_for_payment"}  />
         <BlockPlayerControl playerId={t.playerId} username={name(t.playerId)} />
         <details><summary>Historial de decisiones del expediente semanal</summary><p>Estado: {prize?.status??"Pendiente"}</p><p>Nota: {prize?.admin_note??"Sin observaciones"}</p></details>
         <details><summary>Ver puntuaciones clasificadas</summary><p>{t.scores.length?t.scores.join(" · "):"Sin puntuaciones registradas."}</p></details>

@@ -28,10 +28,11 @@ test("Flappy monetary admin endpoint is same-origin, owner-gated, and server-cal
   assert.doesNotMatch(route, /amountCents\s*:/);
   assert.doesNotMatch(route, /rankPosition\s*:/);
   const contact = await read("app/api/prizes/winner-contact/route.ts");
-  assert.match(contact, /available_cents/);
-  assert.match(contact, /< 2000/);
-  assert.match(contact, /approved_for_payment/);
-  assert.match(contact, /getWhatsAppClaimUrl\(profile\?\.username \?\? undefined, gameName\)/);
+  assert.match(contact, /rtw_weekly_prize_contacts/);
+  assert.match(contact, /state\.paymentReady === true/);
+  assert.match(contact, /weeklyPrizeCentsForRank/);
+  assert.match(contact, /getWhatsAppClaimUrl\(profile\?\.username \?\? undefined, gameName, \{ week: c.week, rank: c.rankPosition \}\)/);
+  assert.doesNotMatch(contact, /available_cents\s*<\s*2000/);
 });
 
 test("public Flappy status discloses activation but not automatic payment", async () => {

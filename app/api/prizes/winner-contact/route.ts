@@ -4,66 +4,39 @@ import { getVerifiedPlayerId, getWhatsAppClaimUrl, NO_STORE_HEADERS } from "@/li
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
-
-function safeCents(value: unknown): number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-}
+const names = { "race-to-win": "Race To Win", "flappy-race": "FlappyRace", "jumping-race": "Jumping Race" } as const;
+type Game = keyof typeof names;
+type Claim = { game: Game; gameName: string; week: string; rankPosition: number; prizeCents: number; whatsappUrl: string };
+const empty = { eligible: false, claims: [], paymentWhatsappUrl: null };
 
 export async function GET() {
   try {
     const playerId = await getVerifiedPlayerId();
-    if (!playerId) return NextResponse.json({ eligible: false }, { status: 401, headers: NO_STORE_HEADERS });
-    if (!isAdminConfigured()) return NextResponse.json({ eligible: false }, { headers: NO_STORE_HEADERS });
+    if (!playerId) return NextResponse.json(empty, { status: 401, headers: NO_STORE_HEADERS });
+    if (!isAdminConfigured()) return NextResponse.json(empty, { headers: NO_STORE_HEADERS });
 
     const admin = createAdminClient();
-    const [{ data: balance, error: balanceError }, { data: profile, error: profileError }] = await Promise.all([
-      admin.from("prize_balances").select("available_cents").eq("player_id", playerId).maybeSingle(),
+    const [{ data: state, error }, { data: profile, error: profileError }] = await Promise.all([
+      admin.rpc("rtw_weekly_prize_contacts", { p_player: playerId }),
       admin.from("profiles").select("username").eq("user_id", playerId).maybeSingle(),
     ]);
-    if (profileError) return NextResponse.json({ eligible: false }, { headers: NO_STORE_HEADERS });
-    const { data: flappy, error: flappyError } = await admin.rpc("flappy_player_winner_contact", { p_player: playerId });
-    if (flappyError) return NextResponse.json({ eligible: false }, { status: 503, headers: NO_STORE_HEADERS });
-    if (flappy && typeof flappy === "object" && !Array.isArray(flappy) &&
-        [1,2,3].includes(flappy.rankPosition) &&
-        weeklyPrizeCentsForRank(flappy.rankPosition) === flappy.prizeCents) {
-      const whatsappUrl = getWhatsAppClaimUrl(profile?.username ?? undefined, "FlappyRace");
-      return NextResponse.json({
-        eligible: Boolean(whatsappUrl), prizeCents: flappy.prizeCents,
-        rankPosition: flappy.rankPosition, whatsappUrl: whatsappUrl ?? null,
-      }, { headers: NO_STORE_HEADERS });
+    if (error || profileError || !state || !Array.isArray(state.claims)) return NextResponse.json(empty, { status: 503, headers: NO_STORE_HEADERS });
+    const claims: Claim[] = [];
+    for (const row of state.claims as unknown[]) {
+      if (!row || typeof row !== "object") continue;
+      const c = row as Record<string, unknown>;
+      if (typeof c.game !== "string" || !Object.hasOwn(names, c.game) ||
+          typeof c.week !== "string" || !/^20\d{2}-\d{2}-\d{2}$/.test(c.week) ||
+          typeof c.rankPosition !== "number" || ![1,2,3].includes(c.rankPosition) ||
+          c.prizeCents !== weeklyPrizeCentsForRank(c.rankPosition)) continue;
+      const game = c.game as Game;
+      const gameName = names[game];
+      const whatsappUrl = getWhatsAppClaimUrl(profile?.username ?? undefined, gameName, { week: c.week, rank: c.rankPosition });
+      if (!whatsappUrl) continue;
+      claims.push({ game, gameName, week: c.week, rankPosition: c.rankPosition, prizeCents: c.prizeCents as number, whatsappUrl });
     }
-    if (balanceError || profileError || safeCents(balance?.available_cents) < 2000) {
-      return NextResponse.json({ eligible: false }, { headers: NO_STORE_HEADERS });
-    }
-
-    const { data: award, error } = await admin.from("provisional_winners")
-      .select("id,status,paid_at,amount_cents,allocation_status,rank_position,game_id,games!inner(display_name,slug)")
-      .eq("player_id", playerId)
-      .eq("award_type", "weekly_tournament")
-      .eq("status", "approved_for_payment")
-      .eq("allocation_status", "allocated")
-      .is("paid_at", null)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (error || !award || typeof award.id !== "string" || typeof award.amount_cents !== "number") {
-      return NextResponse.json({ eligible: false }, { headers: NO_STORE_HEADERS });
-    }
-
-    const { data: contactClosed, error: closureError } = await admin.rpc("rtw_is_winner_contact_closed", { p_winner: award.id });
-    if (closureError || contactClosed === true) return NextResponse.json({ eligible: false }, { headers: NO_STORE_HEADERS });
-
-    const game = award.games as unknown;
-    const gameName = game && typeof game === "object" && "display_name" in game && (game as { display_name?: unknown }).display_name === "FlappyRace"
-      ? "FlappyRace" : "Race To Win";
-    const whatsappUrl = getWhatsAppClaimUrl(profile?.username ?? undefined, gameName);
-    return NextResponse.json({
-      eligible: Boolean(whatsappUrl),
-      prizeCents: award.amount_cents,
-      rankPosition: award.rank_position === 1 || award.rank_position === 2 || award.rank_position === 3 ? award.rank_position : null,
-      whatsappUrl: whatsappUrl ?? null,
-    }, { headers: NO_STORE_HEADERS });
-  } catch {
-    return NextResponse.json({ eligible: false }, { status: 503, headers: NO_STORE_HEADERS });
-  }
+    const paymentWhatsappUrl = state.paymentReady === true
+      ? getWhatsAppClaimUrl(profile?.username ?? undefined, "Race To Win", { payment: true }) : null;
+    return NextResponse.json({ eligible: claims.length > 0 || Boolean(paymentWhatsappUrl), claims, paymentWhatsappUrl }, { headers: NO_STORE_HEADERS });
+  } catch { return NextResponse.json(empty, { status: 503, headers: NO_STORE_HEADERS }); }
 }

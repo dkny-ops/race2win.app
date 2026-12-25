@@ -10,10 +10,11 @@ export async function BalanceHistory({playerId}:{playerId:string}){
  const auth=await getAuthorizedPrizeAdmin();
  if(!auth)return null;
  const {admin}=auth;
- const [balance,ledger,payouts]=await Promise.all([
+ const [balance,ledger,payouts,paymentReady]=await Promise.all([
   admin.from("prize_balances").select("available_cents").eq("player_id",playerId).maybeSingle(),
   admin.from("prize_ledger_entries").select("id,game_id,provisional_winner_id,payout_id,entry_type,amount_cents,created_at,reason").eq("player_id",playerId).order("created_at",{ascending:false}).limit(300),
   admin.from("payouts").select("id,amount_cents,status,paid_at,requested_at").eq("player_id",playerId).order("requested_at",{ascending:false}).limit(100),
+  admin.rpc("rtw_weekly_prize_payment_ready",{p_actor:auth.context.userId,p_player:playerId}),
  ]);
  if(balance.error||ledger.error||payouts.error)return <p role="alert">Historial contable no disponible. No se puede verificar el saldo.</p>;
  const rows=(ledger.data??[]) as LedgerRow[];
@@ -45,7 +46,7 @@ export async function BalanceHistory({playerId}:{playerId:string}){
   <p style={{fontWeight:800,marginBottom:".35rem"}}>BALANCE GLOBAL DEL JUGADOR · TODOS LOS JUEGOS</p>
   <p style={{fontSize:"clamp(1.5rem,4vw,2rem)",fontWeight:900,margin:".25rem 0"}}>{cash(Number(balance.data?.available_cents??0))}</p>
   <p style={{fontSize:".85rem",opacity:.85}}>Saldo disponible acreditado en la cartera compartida. No incluye premios pendientes de aprobación. Los pagos registrados se descuentan del saldo.</p>
-  <GlobalPaymentButton playerId={playerId} amountCents={Number(balance.data?.available_cents??0)} />
+  <GlobalPaymentButton playerId={playerId} amountCents={Number(balance.data?.available_cents??0)} ready={!paymentReady.error && paymentReady.data===true} />
   <details style={{marginTop:".75rem"}}>
   <summary style={{cursor:"pointer",fontWeight:800}}>VER HISTORIAL PRIVADO DEL BALANCE</summary>
   <p>Solo administrador. Premios acreditados, fecha, torneo, puntuación y pagos registrados. Los movimientos permanecen después de pagar.</p>

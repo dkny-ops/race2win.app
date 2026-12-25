@@ -165,13 +165,12 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
         <p>La revisión de Jumping Race utiliza decisiones auditadas. La verificación por correo y la acreditación financiera de Flappy Race no se aplican automáticamente a este juego.</p>
         {review.enabled && ["pending_review", "needs_additional_review"].includes(candidate.state) &&
           <ReviewControls key={candidate.player_id} week={week} playerId={candidate.player_id} />}
-        {review.enabled && <JumpingPrizeControls
+        {review.enabled && <JumpingPrizeControls key={week+":"+candidate.player_id}
           enabled={true}
           week={week}
           playerId={candidate.player_id}
           state={candidate.state}
           balanceCents={balances.get(candidate.player_id) ?? 0}
-          winnerId={winners.get(candidate.player_id)?.id}
           credited={winners.get(candidate.player_id)?.status === "approved_for_payment" && winners.get(candidate.player_id)?.allocation_status === "allocated"}
         />}
         <details><summary>Historial de decisiones del expediente semanal</summary>

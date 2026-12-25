@@ -1,53 +1,37 @@
 "use client";
 import { useState } from "react";
-export function OwnerEmailCode({ winnerId, playerId, alreadyPaid = false }: { playerId: string; winnerId?: string; alreadyPaid?: boolean }) {
-  const [code, setCode] = useState("");
-  const [closed, setClosed] = useState(alreadyPaid);
-  const [busy, setBusy] = useState(false);
-  const [validated, setValidated] = useState(false);
-  const [message, setMessage] = useState("");
-  function generateCode() {
-    const digits = new Uint32Array(1);
-    crypto.getRandomValues(digits);
-    setCode(String(digits[0] % 1000000).padStart(6, "0"));
-    setMessage("");
-  }
+import { useRouter } from "next/navigation";
+import { WeeklyPrizeIdentity, useWeeklyPrizeIdentity } from "./weekly-prize-identity";
+
+export function OwnerEmailCode({ playerId, week, credited = false, closed = false }: {
+  playerId: string; week: string; credited?: boolean; closed?: boolean
+}) {
+  const identity = useWeeklyPrizeIdentity("race-to-win", week, playerId);
+  const [busy,setBusy] = useState(false);
+  const [validated,setValidated] = useState(false);
+  const [message,setMessage] = useState("");
+  const router = useRouter();
   async function validateBalance() {
-    if (busy || validated || closed) return;
-    if (!window.confirm("¿Confirmas que revisaste las partidas y autorizas acreditar el premio al AVAILABLE BALANCE?")) return;
+    if (busy || validated || credited || closed || !identity.eligible || !identity.verified) return;
+    if (!window.confirm("¿Confirmas que revisaste las partidas y autorizas acreditar este premio al balance?")) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/validate-winner-balance", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({playerId,confirmedReviewed:true}),cache:"no-store"});
-      if (!response.ok) {
-        const error = await response.json().catch(() => null) as {message?:string} | null;
-        throw new Error(error?.message || "No se pudo validar el balance");
-      }
-      setValidated(true);
-      setMessage("Balance validado y acreditado por el servidor.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo validar el balance."); }
-    finally { setBusy(false); }
-  }
-  async function confirmPayment() {
-    if (busy || closed) return;
-    if (!window.confirm("¿Confirmas que YA PAGASTE a este ganador? Esto desactivará su botón de WhatsApp.")) return;
-    setBusy(true);
-    try {
-      const response = await fetch("/api/admin/winner-contact-close", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId, confirmedPaidByOwner: true }), cache: "no-store",
+      const r = await fetch("/api/admin/validate-winner-balance", {
+        method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
+        body:JSON.stringify({playerId,week,confirmedReviewed:true})
       });
-      if (!response.ok) { const details = await response.json().catch(() => null) as {message?:string} | null; throw new Error(details?.message || "No se pudo registrar el pago"); }
-      setClosed(true);
-      setMessage("Pago registrado correctamente. El balance disponible quedó en $0.00.");
-      window.location.reload();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo guardar el pago exitoso."); }
+      const result = await r.json().catch(() => null) as {message?:string} | null;
+      if (!r.ok) throw new Error(result?.message || "No se pudo validar el balance.");
+      setValidated(true); setMessage("Premio acreditado. No se ha realizado ningún pago."); router.refresh();
+    } catch(e) { setMessage(e instanceof Error ? e.message : "No se pudo validar el balance."); }
     finally { setBusy(false); }
   }
-  return <div style={{ display: "grid", gap: "0.65rem", marginBottom: "1rem" }}>
-    <button type="button" className="button" onClick={generateCode}>Generar Código</button>
-    {code ? <div style={{ padding: "0.75rem", border: "1px solid rgba(255,255,255,.25)", borderRadius: 8, fontSize: "1.4rem", letterSpacing: "0.15em", fontWeight: 700 }} onClick={() => void navigator.clipboard?.writeText(code)} title="Pulsa para copiar el código">{code}</div> : null}
-    <button type="button" className="button" disabled={busy || closed || validated} onClick={() => void validateBalance()}>{validated ? "Balance validado ✓" : "Validar balance"}</button>
-    <button type="button" className="button" disabled={busy || closed} onClick={() => void confirmPayment()}>{closed ? "Pago exitoso ✓" : busy ? "Guardando..." : "Pago exitoso"}</button>
-    {message ? <p role="status">{message}</p> : null}
+  return <div style={{display:"grid",gap:".75rem",marginBottom:"1rem"}}>
+    <WeeklyPrizeIdentity identity={identity} week={week} />
+    <button type="button" className="button button--primary" disabled={busy||validated||credited||closed||!identity.eligible||!identity.verified} onClick={()=>void validateBalance()}>
+      {validated||credited?"PREMIO YA ACREDITADO":"VALIDAR Y ACREDITAR PREMIO"}
+    </button>
+    <p>El pago se registra en el balance global cuando alcance $20, después de pagar por PayPal.</p>
+    {message && <p role="status">{message}</p>}
   </div>;
 }

@@ -1,0 +1,76 @@
+// Run with an isolated PGlite installation: PGLITE_MODULE=/absolute/path/to/@electric-sql/pglite/dist/index.js node tests/integration/weekly-prize-identity-postgres.mjs
+const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+const run=sql=>db.exec(sql);
+const one=async(sql,params=[])=> (await db.query(sql,params)).rows[0];
+const owner='11111111-1111-4111-8111-111111111111', player='22222222-2222-4222-8222-222222222222', other='33333333-3333-4333-8333-333333333333', other2='44444444-4444-4444-8444-444444444444';
+const games=['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc'];
+const slugs=['race-to-win','flappy-race','jumping-race'];
+const w1='2026-12-07',w2='2026-12-14';
+try {
+ await run(readFileSync(new URL('./fixtures/weekly-prize-identity-baseline.sql',import.meta.url),'utf8'));
+ await run(readFileSync(new URL('../../supabase/migrations/20261225224400_weekly_prize_identity.sql',import.meta.url),'utf8'));
+ console.log('migration compiles on real PostgreSQL engine');
+ await db.query("insert into auth.users values ($1,'racetowinapp@gmail.com',now()),($2,'player@example.invalid',now()),($3,'other@example.invalid',now())",[owner,player,other]);
+ await db.query("insert into private.admin_users values ($1,true)",[owner]);
+ for(let i=0;i<3;i++)await db.query("insert into public.games(id,slug) values ($1,$2)",[games[i],slugs[i]]);
+ await run("insert into private.flappy_prize_program values(true,true,'2026-12-07'); insert into private.jumping_race_prize_program values(true,true,'2026-12-07'); insert into private.flappy_week_closures values('2026-12-07'),('2026-12-14')");
+ for(const week of [w1,w2])await db.query("insert into public.weekly_tournament_totals values($1,$2,$3,1,100,'resolved')",[games[0],player,week]);
+ await db.query("insert into private.flappy_prize_period_results values ($1,$2,'dummy1',100,array[100],1,false),($1,$3,'player',90,array[90],2,false),($4,$3,'player',100,array[100],1,false)",[w1,other,player,w2]);
+ await db.query("insert into private.jumping_race_prize_period_results values ($1,$2,'dummy1',100,array[100],1,false),($1,$3,'dummy2',90,array[90],2,false),($1,$4,'player',80,array[80],3,false)",[w1,other,other2,player]);
+ const contact=async()=> (await one("select public.rtw_weekly_prize_contacts($1) as x",[player])).x;
+ const identity=async(game,week,confirm=true,actor=owner,p=player)=>(await one('select public.rtw_weekly_prize_identity($1,$2,$3,$4,$5) as x',[actor,game,week,p,confirm])).x;
+ let cases=(await contact()).claims;
+ assert.equal(cases.length,5);
+ assert.deepEqual(cases.filter(c=>c.week===w1).map(c=>c.prizeCents).sort(),[200,300,500]);
+ assert.equal((await contact()).paymentReady,false);
+ await assert.rejects(identity(slugs[0],w1,true,other),/Owner only/);
+ await assert.rejects(identity(slugs[2],w2),/Eligible weekly candidate required/);
+ assert.equal((await identity(slugs[0],w1,false)).verified,false);
+ const aw=async(i,w,rank,amount)=> (await one("insert into public.provisional_winners(game_id,player_id,tournament_week_start,award_type,rank_position,amount_cents,allocation_status,status) values($1,$2,$3,'weekly_tournament',$4,$5,'allocated','provisional') returning id",[games[i],player,w,rank,amount])).id;
+ const approve=id=>db.query("update public.provisional_winners set status='approved_for_payment' where id=$1",[id]);
+ const credit=async(id,i,amount)=> (await one("insert into public.prize_ledger_entries(player_id,game_id,provisional_winner_id,entry_type,amount_cents) values($1,$2,$3,'credit',$4) returning id",[player,games[i],id,amount])).id;
+ const rtw=await aw(0,w1,1,500);
+ await assert.rejects(approve(rtw),/identity verification required/i);
+ await assert.rejects(credit(rtw,0,500),/identity verification required/i);
+ assert.equal((await identity(slugs[0],w1)).verified,true);
+ const first=await identity(slugs[0],w1);
+ assert.equal(first.checkedAt,(await identity(slugs[0],w1)).checkedAt);
+ assert.equal((await identity(slugs[1],w1,false)).verified,false);
+ assert.equal((await identity(slugs[0],w2,false)).verified,false);
+ assert.equal((await contact()).claims.length,4);
+ await approve(rtw); const c1=await credit(rtw,0,500);
+ await db.query('insert into public.prize_balances values($1,500)',[player]);
+ assert.equal((await contact()).paymentReady,false);
+ await assert.rejects(one('select public.rtw_owner_confirm_full_balance_paid($1,$2,$3)',[owner,player,rtw]),/at least \$20/i);
+ for(const [i,w,rank,amount] of [[1,w1,2,300],[2,w1,3,200],[0,w2,1,500],[1,w2,1,500]]) {
+  const id=await aw(i,w,rank,amount);
+  await identity(slugs[i],w);
+  await approve(id);await credit(id,i,amount);
+  await db.query('update public.prize_balances set available_cents=available_cents+$1 where player_id=$2',[amount,player]);
+ }
+ assert.equal((await contact()).claims.length,0);
+ assert.equal((await contact()).paymentReady,true);
+ assert.equal((await one('select public.rtw_weekly_prize_payment_ready($1,$2) as ready',[owner,player])).ready,true);
+ await run('set role anon');
+ await assert.rejects(one('select public.rtw_weekly_prize_identity($1,$2,$3,$4,true)',[owner,slugs[0],w1,player]),/permission denied/);
+ await assert.rejects(one('select public.rtw_weekly_prize_contacts($1)',[player]),/permission denied/);
+ await run('reset role');
+ await run('set role authenticated');
+ await assert.rejects(one('select public.rtw_weekly_prize_contacts($1)',[player]),/permission denied/);
+ await run('reset role');
+ const paid=await one('select public.rtw_owner_confirm_full_balance_paid($1,$2,$3) as value',[owner,player,rtw]);
+ assert.equal(Number(paid.value),2000);
+ assert.equal(Number((await one("select count(*) as n from public.payout_credit_allocations where status='settled'")).n),5);
+ assert.equal(Number((await one("select count(*) as n from public.payouts where status='paid'")).n),1);
+ assert.equal((await contact()).paymentReady,false);
+ // Historical unverified credit (simulated by temporarily disabling only the new guards in this isolated fixture)
+ await run("alter table public.provisional_winners disable trigger rtw_guard_weekly_prize_identity_approval; alter table public.prize_ledger_entries disable trigger rtw_guard_weekly_prize_identity_credit");
+ const old=await aw(2,w2,1,500);await approve(old);const oldCredit=await credit(old,2,500);
+ await run("alter table public.provisional_winners enable trigger rtw_guard_weekly_prize_identity_approval; alter table public.prize_ledger_entries enable trigger rtw_guard_weekly_prize_identity_credit");
+ await assert.rejects(db.query("insert into public.payout_credit_allocations values(gen_random_uuid(),$1,500,'settled')",[oldCredit]),/Verified weekly prize required/i);
+ assert.equal((await contact()).paymentReady,false);
+ console.log('PASS: 5 independent candidate contacts, ranks and amounts, unauthorized/future case, manual idempotency, isolated game/week, credit refusal, $20 threshold, settlement, old unverified credit refusal, browser role grants');
+} finally { await db.close(); }
