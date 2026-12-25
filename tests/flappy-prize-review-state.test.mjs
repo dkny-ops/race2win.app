@@ -4,6 +4,12 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 const require=createRequire(import.meta.url);
+// Load the real schedule instead of duplicating prize values in the page stub.
+const schedule={exports:{}};
+new Function('exports','module','require',ts.transpileModule(
+ readFileSync(new URL('../lib/competition/weekly-prizes.ts',import.meta.url),'utf8'),
+ {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}
+).outputText)(schedule.exports,schedule,require);
 const actor='11111111-1111-4111-8111-111111111111',player='22222222-2222-4222-8222-222222222222';
 function load({authorized=true,state='approved',winnerStatus=null,rpcError=false,prizesEnabled=true}={}){
  const calls=[],compiled={exports:{}},controls=()=>null;
@@ -30,6 +36,7 @@ function load({authorized=true,state='approved',winnerStatus=null,rpcError=false
   '@/components/game/weekly-admin-overview':{WeeklyAdminOverview:()=>null},
   '@/components/game/admin-security-signals':{AdminSecuritySignals:()=>null},
   '@/lib/competition/scores':{currentNewYorkTournamentWeek:()=> '2026-10-26'},
+  '@/lib/competition/weekly-prizes':schedule.exports,
  };
  const source=readFileSync(new URL('../app/admin/prize-review/flappy-race/page.tsx',import.meta.url),'utf8');
  new Function('exports','module','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(compiled.exports,compiled,name=>name in imports?imports[name]:assert.fail(name));
@@ -38,6 +45,7 @@ function load({authorized=true,state='approved',winnerStatus=null,rpcError=false
 }
 test('approved frozen candidate enables credit review even when no financial winner exists yet',async()=>{
  const page=load();const tree=await page.render();assert.equal(page.find(tree)[0].status,'approved');
+ assert.equal(page.find(tree)[0].prizeCents,500);
  assert.deepEqual(page.calls.find(c=>c.name),{name:'flappy_admin_read_prize_cases',args:{p_actor:actor,p_week:'2026-10-19'}});
 });
 test('financial winner status cannot impersonate candidate approval; disabled prize program fails closed',async()=>{
