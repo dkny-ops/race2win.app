@@ -37,9 +37,13 @@ test("Flappy admin review requires owner authorization and is read-only",async()
  assert.match(source,/\.eq\("game_id",gameId\)/);
  assert.match(source,/BUSCAR JUGADOR/);
  assert.match(source,/flappy-race\/players/);
- assert.match(source,/\.gte\("rank_position",1\)\.lte\("rank_position",3\)/);
- assert.match(source,/PREMIO PROVISIONAL/);
- assert.match(source,/Ver Top 7 de cada día/);
+ const overview=readFileSync(new URL("../components/game/weekly-admin-overview.tsx",import.meta.url),"utf8");
+ assert.match(source,/effectiveRank<1 \|\| candidate\.effectiveRank>3/);
+ assert.match(source,/flappy_admin_read_prize_cases/);
+ assert.match(overview,/reviewCards\.filter\(c=>c\.rank>=1&&c\.rank<=3/);
+ assert.match(overview,/Premio previsto/);
+ assert.match(overview,/TOP 7 DE CADA DÍA/);
+ assert.match(source,/Ver replays del Top 7 de cada día/);
  assert.doesNotMatch(source,/<h2>PARTIDAS DE JUGADORES<\/h2>/);
  const searchPage=readFileSync(new URL("../app/admin/prize-review/flappy-race/players/page.tsx",import.meta.url),"utf8");
  const searchApi=readFileSync(new URL("../app/api/admin/flappy-race/players/route.ts",import.meta.url),"utf8");

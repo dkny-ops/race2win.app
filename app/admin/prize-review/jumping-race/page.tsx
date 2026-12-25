@@ -7,11 +7,9 @@ import { isUuid } from "@/lib/competition/server";
 import { parseFlappyWeek, previousFlappyWeek } from "@/lib/game/flappy/tournament";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { BalanceHistory } from "../balance-history";
-import { OtherGameAdminLinks } from "@/components/game/other-game-admin-links";
+import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
 import { ReviewControls } from "./review-controls";
 import { JumpingPrizeControls } from "@/components/game/jumping-prize-controls";
-import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
-import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Jumping Race", robots: { index: false, follow: false } };
@@ -95,23 +93,16 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
 
   const review: Review = reviewResult.data;
   const ranking: Ranking["entries"] = rankingResult.data.entries;
-  const provisional = review.candidates.length === 0
-    ? ranking.filter(entry => typeof entry.rank === "number" && entry.rank >= 1 && entry.rank <= 3).map(entry => ({
-      ...entry, player: review.players.find(player => player.username === entry.username) ?? null,
-    })) : [];
-  const candidateIds = [...review.candidates.map(candidate => candidate.player_id), ...provisional.flatMap(entry => entry.player ? [entry.player.user_id] : [])];
+  const candidateIds = review.candidates.map(candidate=>candidate.player_id);
   const gameResult = await auth.admin.from("games").select("id").eq("slug", "jumping-race").maybeSingle();
   if (gameResult.error || !gameResult.data) throw new Error("Jumping Race no está disponible.");
-  const [balancesResult, winnersResult, flagsResult] = candidateIds.length ? await Promise.all([
+  const [balancesResult, winnersResult] = candidateIds.length ? await Promise.all([
     auth.admin.from("prize_balances").select("player_id,available_cents").in("player_id", candidateIds),
     auth.admin.from("provisional_winners").select("id,player_id,status,allocation_status").eq("game_id", gameResult.data.id).eq("tournament_week_start", week).eq("award_type", "weekly_tournament"),
-    auth.admin.from("fraud_flags").select("player_id,severity,status,signal_summary,created_at").eq("game_id", gameResult.data.id).in("player_id", candidateIds).in("status", ["open", "under_review", "confirmed"]),
-  ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-  if (balancesResult.error || winnersResult.error || flagsResult.error) throw new Error("No se pudo consultar el estado financiero.");
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
+  if (balancesResult.error || winnersResult.error) throw new Error("No se pudo consultar el estado financiero.");
   const balances = new Map((balancesResult.data ?? []).map(row => [row.player_id, row.available_cents]));
   const winners = new Map(((winnersResult.data ?? []) as Winner[]).map(row => [row.player_id, row]));
-  const flagCounts = new Map<string, number>();
-  for (const flag of flagsResult.data ?? []) flagCounts.set(flag.player_id, (flagCounts.get(flag.player_id) ?? 0) + 1);
   const canClose = review.enabled && !review.frozen && review.inauguralWeek &&
     week >= review.inauguralWeek && week < currentNewYorkTournamentWeek();
   const playerLink = (id: string) => `${panel}?${new URLSearchParams({ week, q: search, player: id })}#jugador`;
@@ -120,7 +111,15 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
     playerId:candidate.player_id,rank:candidate.effective_rank,weeklyTotal:candidate.weekly_total,status:states[candidate.state]??candidate.state,username:candidate.username,
     controls:<JumpingPrizeControls key={week+":"+candidate.player_id} enabled={true} week={week} playerId={candidate.player_id} state={candidate.state}
       balanceCents={balances.get(candidate.player_id)??0}
-      credited={["approved_for_payment","paid"].includes(winners.get(candidate.player_id)?.status??"")&&winners.get(candidate.player_id)?.allocation_status==="allocated"} />
+      credited={["approved_for_payment","paid"].includes(winners.get(candidate.player_id)?.status??"")&&winners.get(candidate.player_id)?.allocation_status==="allocated"} />,
+    details:<>
+      <p>Estado del premio: {candidate.award_status??"No asignado"} · {candidate.amount_cents===null?weeklyPrizeLabelForRank(candidate.effective_rank):"$"+(candidate.amount_cents/100).toFixed(2)}</p>
+      {["pending_review","needs_additional_review"].includes(candidate.state)&&<ReviewControls key={candidate.player_id} week={week} playerId={candidate.player_id} />}
+      <h4>Historial de decisiones del expediente semanal</h4>
+      {candidate.events.length?candidate.events.map(event=><p key={event.id}>{date(event.created_at)} · {states[event.decision]??event.decision} · {event.note}</p>):<p>Sin decisiones registradas.</p>}
+      <details><summary>Ver puntuaciones clasificadas</summary><p>{candidate.scores.length?candidate.scores.join(" · "):"Sin puntuaciones registradas."}</p></details>
+      <Link href={playerLink(candidate.player_id)}>ABRIR HISTORIAL DEL JUGADOR →</Link>
+    </>
   }));
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL · JUMPING RACE</h1>
@@ -142,42 +141,6 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
       {!review.enabled && <JumpingPrizeControls enabled={false} week={week} />}
       {canClose && <p role="status">Cierre automático pendiente. El servidor procesa la semana anterior sin intervención manual; los premios requieren revisión humana.</p>}
       {review.ties > 0 && <p>Jugadores con empate exacto pendientes de revisión: {review.ties}.</p>}
-      {review.candidates.length === 0 && <details><summary>Consultar clasificación del período de revisión y evidencia adicional</summary><p>Estos son los tres primeros del ranking verificado. No son premios ni se pueden acreditar hasta que el programa esté activo desde el período correspondiente y la semana se cierre de forma segura.</p>
-        {provisional.length === 0 ? <p>No hay candidatos de premios para esta semana.</p> : provisional.map(entry => <article className="profile-card" key={entry.username} style={{ ...cardStyle, border: "1px solid rgba(110,255,173,.3)", borderRadius: 14 }}>
-          <h2 style={{ fontSize: "clamp(1.4rem,5vw,2.3rem)" }}>#{entry.rank} · {entry.username}</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: ".75rem" }}>
-            <div className="profile-card" style={cardStyle}><small>TOTAL SEMANAL</small><h3>{entry.weeklyTotal.toLocaleString("en-US")}</h3></div>
-            <div className="profile-card" style={cardStyle}><small>PREMIO PROVISIONAL</small><h3>{weeklyPrizeLabelForRank(entry.rank)}</h3></div>
-            <div className="profile-card" style={cardStyle}><small>ALERTAS ABIERTAS</small><h3>{entry.player ? flagCounts.get(entry.player.user_id) ?? 0 : "—"}</h3></div>
-            <div className="profile-card" style={cardStyle}><small>ESTADO</small><h3>{entry.reviewRequired ? "EMPATE · REVISIÓN" : "PENDIENTE DE ELEGIBILIDAD"}</h3></div>
-          </div>
-          {entry.player ? <><BalanceHistory playerId={entry.player.user_id} /><CompetitionIdentityEvidence actor={auth.context.userId} player={entry.player.user_id} week={week} /><AdminSecuritySignals flags={(flagsResult.data ?? []).filter(flag => flag.player_id === entry.player!.user_id)} /><Link href={playerLink(entry.player.user_id)}>VER PARTIDAS Y EVIDENCIA →</Link></> : <p>No se habilitan acciones: no se encontró una identidad única para esta clasificación.</p>}
-        </article>)}</details>}
-      {review.candidates.length>0&&<details style={{marginTop:"1rem"}}><summary>EXPEDIENTES Y EVIDENCIA ADICIONAL</summary>{review.candidates.map(candidate => <article className="profile-card" key={candidate.player_id} style={{ ...cardStyle, border: "1px solid rgba(110,255,173,.3)", borderRadius: 14 }}>
-        <h2 style={{ fontSize: "clamp(1.4rem,5vw,2.3rem)" }}>#{candidate.effective_rank} · {candidate.username}</h2>
-        <p>ID de jugador: {candidate.player_id.slice(0,8)}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: ".75rem" }}>
-          <div className="profile-card" style={cardStyle}><small>TOTAL SEMANAL</small><h3>{candidate.weekly_total.toLocaleString("es-US")}</h3></div>
-          <div className="profile-card" style={cardStyle}><small>PREMIO PROVISIONAL</small><h3>{candidate.amount_cents === null ? "No asignado" : `$${(candidate.amount_cents / 100).toFixed(2)}`}</h3></div>
-          <div className="profile-card" style={cardStyle}><small>ESTADO DEL PREMIO</small><h3>{candidate.award_status ?? "No asignado"}</h3></div>
-        </div>
-        <p>Estado del candidato: {states[candidate.state] ?? candidate.state}</p>
-        <BalanceHistory playerId={candidate.player_id} />
-        <CompetitionIdentityEvidence actor={auth.context.userId} player={candidate.player_id} week={week} />
-        <AdminSecuritySignals flags={(flagsResult.data ?? []).filter(flag => flag.player_id === candidate.player_id)} />
-        <OtherGameAdminLinks playerId={candidate.player_id} currentGame="jumping-race" />
-        <h3>VERIFICACIÓN Y PREMIOS</h3>
-        <p>Estado: {states[candidate.state] ?? candidate.state}</p>
-        <p>La revisión de Jumping Race utiliza decisiones auditadas. La verificación por correo y la acreditación financiera de Flappy Race no se aplican automáticamente a este juego.</p>
-        {review.enabled && ["pending_review", "needs_additional_review"].includes(candidate.state) &&
-          <ReviewControls key={candidate.player_id} week={week} playerId={candidate.player_id} />}
-        <details><summary>Historial de decisiones del expediente semanal</summary>
-          {candidate.events.length ? candidate.events.map(event => <p key={event.id}>{date(event.created_at)} · {states[event.decision] ?? event.decision} · {event.note}</p>) : <p>Sin decisiones registradas.</p>}
-        </details>
-        <details><summary>Ver puntuaciones clasificadas</summary><p>{candidate.scores.length ? candidate.scores.join(" · ") : "Sin puntuaciones registradas."}</p></details>
-        <details><summary>Ver Top 7 de cada día</summary><p>Consulta el historial de partidas verificadas del jugador.</p><Link href={playerLink(candidate.player_id)}>ABRIR HISTORIAL DEL JUGADOR →</Link></details>
-        <details><summary>Historial y datos de revisión</summary><p>ID: {candidate.player_id}</p><p>Estado: {states[candidate.state] ?? candidate.state}</p><p>Premio: {candidate.award_status ?? "No asignado"}</p></details>
-      </article>)}</details>}
     </section>
     <section>
       <h2>Jugadores de Jumping Race</h2>

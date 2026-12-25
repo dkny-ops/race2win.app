@@ -8,6 +8,8 @@ const React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 const actor='11111111-1111-4111-8111-111111111111',player='22222222-2222-4222-8222-222222222222',other='33333333-3333-4333-8333-333333333333';
 const current='2026-12-21',week='2026-12-14';
+const schedule={exports:{}};
+new Function('exports','module','require',ts.transpileModule(readFileSync(new URL('../lib/competition/weekly-prizes.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(schedule.exports,schedule,require);
 const source=readFileSync(new URL('../components/game/weekly-admin-overview.tsx',import.meta.url),'utf8');
 function load({allowed=true,ranking=[]}={}){
  const rpcCalls=[],tableCalls=[];
@@ -16,6 +18,7 @@ function load({allowed=true,ranking=[]}={}){
  const compiled={exports:{}};
  const imports={
   'react/jsx-runtime':require('react/jsx-runtime'),
+  '@/lib/competition/weekly-prizes':schedule.exports,
   '@/components/game/other-game-admin-links':{OtherGameAdminLinks:()=>null},
   '@/app/admin/prize-review/balance-history':{BalanceHistory:({playerId})=>React.createElement('button',{'data-balance':playerId},'PAGO EXITOSO')},
   '@/components/game/competition-identity-evidence':{CompetitionIdentityEvidence:()=>null},
@@ -27,7 +30,7 @@ function load({allowed=true,ranking=[]}={}){
  new Function('exports','module','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(compiled.exports,compiled,name=>name in imports?imports[name]:assert.fail(name));
  return {render:compiled.exports.WeeklyAdminOverview,rpcCalls,tableCalls};
 }
-const candidate=(id,rank)=>({playerId:id,rank,weeklyTotal:999,status:'pending_review',controls:React.createElement('button',{'data-identity':id},'IDENTIDAD VERIFICADA')});
+const candidate=(id,rank)=>({playerId:id,rank,weeklyTotal:999,status:'pending_review',controls:React.createElement('button',{'data-identity':id},'IDENTIDAD VERIFICADA'),details:React.createElement('p',{'data-case-history':id},'Historial de decisiones')});
 test('all three games use exact server-provided candidates in the upper Top 3 cards, directly above balance and daily tables',async()=>{
  for(const game of ['race-to-win','flappy-race','jumping-race']){
   const {render,rpcCalls,tableCalls}=load();
@@ -40,6 +43,7 @@ test('all three games use exact server-provided candidates in the upper Top 3 ca
    const identity=card.indexOf('data-identity="'+id+'"'),balance=card.indexOf('data-balance="'+id+'"'),daily=card.indexOf('TOP 7 DE CADA DÍA');
    assert.ok(identity>0 && identity<balance && balance<daily,game);
    assert.equal((card.match(/data-identity=/g)||[]).length,1);
+   assert.match(card,new RegExp('data-case-history="'+id+'"'));
   }
   assert.match(html,/#3 · Sin jugador registrado/);assert.equal(rpcCalls.length,0);assert.ok(!tableCalls.includes('weekly_tournament_totals'));
  }
@@ -53,4 +57,14 @@ test('unclosed historical or mismatched week has visible disabled verification, 
 test('owner gate prevents admin overview or controls from rendering',async()=>{
  const x=load({allowed:false});assert.equal(await x.render({game:'race-to-win',requestedWeek:week,reviewWeek:week,reviewCards:[candidate(player,1)]}),null);
  assert.equal(x.tableCalls.length,0);
+});
+
+test('all three pages retain one weekly winner-card section and place additional case evidence inside the shared cards',()=>{
+ for(const game of ['', 'flappy-race/', 'jumping-race/']){
+  const page=readFileSync(new URL('../app/admin/prize-review/'+game+'page.tsx',import.meta.url),'utf8');
+  assert.equal((page.match(/<WeeklyAdminOverview\b/g)||[]).length,1);
+  assert.doesNotMatch(page,/EXPEDIENTES Y EVIDENCIA ADICIONAL|<article className="profile-card"/);
+  assert.match(page,/details:<[>]/);
+  assert.match(page,/reviewCards=\{reviewCards\}/);
+ }
 });
