@@ -8,7 +8,6 @@ import { parseFlappyWeek, previousFlappyWeek } from "@/lib/game/flappy/tournamen
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { BalanceHistory } from "../balance-history";
 import { AdminSecuritySignals } from "@/components/game/admin-security-signals";
-import { ReviewControls } from "./review-controls";
 import { JumpingPrizeControls } from "@/components/game/jumping-prize-controls";
 
 export const dynamic = "force-dynamic";
@@ -114,7 +113,6 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
       credited={["approved_for_payment","paid"].includes(winners.get(candidate.player_id)?.status??"")&&winners.get(candidate.player_id)?.allocation_status==="allocated"} />,
     details:<>
       <p>Estado del premio: {candidate.award_status??"No asignado"} · {candidate.amount_cents===null?weeklyPrizeLabelForRank(candidate.effective_rank):"$"+(candidate.amount_cents/100).toFixed(2)}</p>
-      {["pending_review","needs_additional_review"].includes(candidate.state)&&<ReviewControls key={candidate.player_id} week={week} playerId={candidate.player_id} />}
       <h4>Historial de decisiones del expediente semanal</h4>
       {candidate.events.length?candidate.events.map(event=><p key={event.id}>{date(event.created_at)} · {states[event.decision]??event.decision} · {event.note}</p>):<p>Sin decisiones registradas.</p>}
       <details><summary>Ver puntuaciones clasificadas</summary><p>{candidate.scores.length?candidate.scores.join(" · "):"Sin puntuaciones registradas."}</p></details>

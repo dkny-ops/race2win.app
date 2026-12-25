@@ -20,6 +20,7 @@ export function JumpingPrizeControls({ enabled, week, playerId, state, balanceCe
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
+  const canApprove = state === "pending_review" || state === "needs_additional_review";
 
   async function call(url: string, body: Record<string, unknown>) {
     const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify(body) });
@@ -38,6 +39,7 @@ export function JumpingPrizeControls({ enabled, week, playerId, state, balanceCe
 
   async function act(action: "approved" | "rejected" | "needs_additional_review" | "allocate") {
     if (busy || !playerId) return;
+    if (action === "approved" && (!canApprove || credited)) return;
     if (action === "allocate" && ((!identity.eligible || !identity.verified) || state !== "approved" || credited)) return;
     const labels = { approved: "aprobar al candidato", rejected: "rechazar al candidato", needs_additional_review: "solicitar revisión adicional", allocate: "acreditar el premio al balance compartido" };
     if (!window.confirm(`¿Confirmas ${labels[action]}? Esta acción queda auditada; el sistema nunca envía dinero.`)) return;
@@ -63,7 +65,7 @@ export function JumpingPrizeControls({ enabled, week, playerId, state, balanceCe
     <h3>Verificación humana, crédito y pago manual</h3>
     <WeeklyPrizeIdentity identity={identity} week={week} />
     <p>La decisión, la cuenta administradora y la fecha se registran automáticamente en el historial de auditoría.</p>
-    <button className="button button--secondary" type="button" disabled={busy || state !== "pending_review"} onClick={() => void act("approved")}>APROBAR CANDIDATO</button>
+    <button className="button button--secondary" type="button" disabled={busy || !canApprove || credited} onClick={() => void act("approved")}>APROBAR CANDIDATO</button>
     <button className="button button--primary" type="button" disabled={busy || (!identity.eligible || !identity.verified) || state !== "approved" || credited} onClick={() => void act("allocate")}>{credited ? "PREMIO YA ACREDITADO" : "VALIDAR Y ACREDITAR PREMIO"}</button>
     <p>Balance compartido: {money(balanceCents)}. El crédito nunca realiza un pago.</p>
     <p>El pago se registra en el balance global cuando alcance $20, después de pagar por PayPal.</p>
