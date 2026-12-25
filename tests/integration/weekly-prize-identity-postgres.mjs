@@ -11,7 +11,7 @@ const slugs=['race-to-win','flappy-race','jumping-race'];
 const w1='2026-12-07',w2='2026-12-14';
 try {
  await run(readFileSync(new URL('./fixtures/weekly-prize-identity-baseline.sql',import.meta.url),'utf8'));
- await run(readFileSync(new URL('../../supabase/migrations/20261225224400_weekly_prize_identity.sql',import.meta.url),'utf8'));
+ await run(readFileSync(new URL('../../supabase/migrations/20261225225040_weekly_prize_identity.sql',import.meta.url),'utf8'));
  console.log('migration compiles on real PostgreSQL engine');
  await db.query("insert into auth.users values ($1,'racetowinapp@gmail.com',now()),($2,'player@example.invalid',now()),($3,'other@example.invalid',now())",[owner,player,other]);
  await db.query("insert into private.admin_users values ($1,true)",[owner]);
