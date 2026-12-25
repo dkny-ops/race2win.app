@@ -1,3 +1,4 @@
+import { weeklyPrizeCentsForRank, weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { BalanceHistory } from "../balance-history";
 import { FlappyPrizeControls } from "./prize-controls";
@@ -97,7 +98,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
       <h2 style={{fontSize:"clamp(1.4rem,5vw,2.3rem)"}}>#{t.rank} · {t.username}</h2>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:".75rem"}}>
         <div style={card}><small>TOTAL SEMANAL</small><h3>{t.weeklyTotal.toLocaleString("en-US")}</h3></div>
-        <div style={card}><small>PREMIO PROVISIONAL</small><h3>{t.rank===1?"$5.00":t.rank===2?"$3.00":"$2.00"}</h3></div>
+        <div style={card}><small>PREMIO PROVISIONAL</small><h3>{weeklyPrizeLabelForRank(t.rank)}</h3></div>
         <div style={card}><small>ALERTAS ABIERTAS</small><h3>{t.playerId ? provisionalFlagCounts.get(t.playerId) ?? 0 : "—"}</h3></div>
         <div style={card}><small>ESTADO</small><h3>{t.reviewRequired?"EMPATE · REVISIÓN":"PENDIENTE DE CIERRE"}</h3></div>
       </div>
@@ -120,7 +121,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
         <CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} />
         <AdminSecuritySignals flags={alerts} />
         <OtherGameAdminLinks playerId={t.playerId} currentGame="flappy-race" />
-        <FlappyPrizeControls playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={t.effectiveRank===1?500:t.effectiveRank===2?300:200} credited={prize?.status==="approved_for_payment"} winnerId={prize?.status==="approved_for_payment"?prize.id:undefined} />
+        <FlappyPrizeControls playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={weeklyPrizeCentsForRank(t.effectiveRank)??0} credited={prize?.status==="approved_for_payment"} winnerId={prize?.status==="approved_for_payment"?prize.id:undefined} />
         <BlockPlayerControl playerId={t.playerId} username={name(t.playerId)} />
         <details><summary>Historial de decisiones del expediente semanal</summary><p>Estado: {prize?.status??"Pendiente"}</p><p>Nota: {prize?.admin_note??"Sin observaciones"}</p></details>
         <details><summary>Ver puntuaciones clasificadas</summary><p>{t.scores.length?t.scores.join(" · "):"Sin puntuaciones registradas."}</p></details>

@@ -1,3 +1,4 @@
+import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { NextResponse } from "next/server";
 import { getVerifiedPlayerId, getWhatsAppClaimUrl, NO_STORE_HEADERS } from "@/lib/competition/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
@@ -24,7 +25,7 @@ export async function GET() {
     if (flappyError) return NextResponse.json({ eligible: false }, { status: 503, headers: NO_STORE_HEADERS });
     if (flappy && typeof flappy === "object" && !Array.isArray(flappy) &&
         [1,2,3].includes(flappy.rankPosition) &&
-        [500,300,200][flappy.rankPosition-1] === flappy.prizeCents) {
+        weeklyPrizeCentsForRank(flappy.rankPosition) === flappy.prizeCents) {
       const whatsappUrl = getWhatsAppClaimUrl(profile?.username ?? undefined, "FlappyRace");
       return NextResponse.json({
         eligible: Boolean(whatsappUrl), prizeCents: flappy.prizeCents,

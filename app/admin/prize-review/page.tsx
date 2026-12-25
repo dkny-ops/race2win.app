@@ -1,3 +1,4 @@
+import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { BalanceHistory } from "./balance-history";
 import { RtwCandidateRejection } from "@/components/game/rtw-candidate-rejection";
@@ -98,7 +99,8 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
       const winner = (winners.data ?? []).find((w) => w.player_id === entry.player_id && w.award_type === "weekly_tournament");
       const playerFlags = (flags.data ?? []).filter((flag) => flag.player_id === entry.player_id);
       const name = identities.get(entry.player_id)?.username || "Usuario no disponible";
-      const scheduledPrizeCents = entry.rank_position === 1 ? 500 : entry.rank_position === 2 ? 300 : 200;
+      const scheduledPrizeCents = weeklyPrizeCentsForRank(entry.rank_position) ?? 0;
+      const prizeAmountMismatch = winner?.amount_cents != null && winner.amount_cents !== scheduledPrizeCents;
       return <article className="profile-card" key={entry.player_id} style={{ marginTop: "1rem", padding: "1.25rem", border: "1px solid rgba(255,255,255,.2)", borderRadius: 14 }}>
         <h2 style={{ marginBottom: "0.35rem" }}>#{entry.rank_position} · {name}</h2>
         <p style={{ opacity: 0.75, fontSize: "0.85rem", marginBottom: "1rem" }}>ID de jugador (abreviado): {entry.player_id.slice(0, 8)} · Identificador de cuenta, no puntuación</p>
@@ -116,6 +118,7 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
             <p style={{ fontWeight: 800, fontSize: "1.35rem" }}>{playerFlags.length}</p>
           </div>
         </div>
+        {prizeAmountMismatch ? <p role="alert">Importe registrado no coincide con el premio oficial. Revisa el historial antes de acreditar o pagar; el importe histórico no fue modificado.</p> : null}
         <BalanceHistory playerId={entry.player_id} />
         <CompetitionIdentityEvidence actor={authorization.context.userId} player={entry.player_id} week={previousWeek} />
         <AdminSecuritySignals flags={playerFlags} />

@@ -1,3 +1,4 @@
+import { weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -140,7 +141,7 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
           <h2 style={{ fontSize: "clamp(1.4rem,5vw,2.3rem)" }}>#{entry.rank} · {entry.username}</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: ".75rem" }}>
             <div className="profile-card" style={cardStyle}><small>TOTAL SEMANAL</small><h3>{entry.weeklyTotal.toLocaleString("en-US")}</h3></div>
-            <div className="profile-card" style={cardStyle}><small>PREMIO PROVISIONAL</small><h3>{entry.rank === 1 ? "$5.00" : entry.rank === 2 ? "$3.00" : "$2.00"}</h3></div>
+            <div className="profile-card" style={cardStyle}><small>PREMIO PROVISIONAL</small><h3>{weeklyPrizeLabelForRank(entry.rank)}</h3></div>
             <div className="profile-card" style={cardStyle}><small>ALERTAS ABIERTAS</small><h3>{entry.player ? flagCounts.get(entry.player.user_id) ?? 0 : "—"}</h3></div>
             <div className="profile-card" style={cardStyle}><small>ESTADO</small><h3>{entry.reviewRequired ? "EMPATE · REVISIÓN" : "PENDIENTE DE ELEGIBILIDAD"}</h3></div>
           </div>

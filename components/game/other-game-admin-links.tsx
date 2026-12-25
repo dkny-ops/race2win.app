@@ -1,8 +1,8 @@
+import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
 type GameSlug = "race-to-win"|"flappy-race"|"jumping-race";
 const labels:Record<GameSlug,string>={"race-to-win":"RTW","flappy-race":"FLAPPY","jumping-race":"JUMPING"};
-const amounts:Record<number,number>={1:500,2:300,3:200};
 export async function OtherGameAdminLinks({playerId,currentGame,week}:{playerId:string;currentGame:GameSlug;week?:string}){
  const auth=await getAuthorizedPrizeAdmin();if(!auth)return null;
  const {admin}=auth;
@@ -21,8 +21,9 @@ export async function OtherGameAdminLinks({playerId,currentGame,week}:{playerId:
  if(slug==="race-to-win"){const r=await admin.from("weekly_tournament_totals").select("rank_position").eq("game_id",g.id).eq("player_id",playerId).eq("tournament_week_start",period).maybeSingle();if(r.error)return {error:true as const,slug};rank=r.data?.rank_position;}
  else{const r=await admin.rpc(slug==="flappy-race"?"flappy_read_ranking":"jr_weekly_leaderboard",{p_week:period,p_page:1});if(r.error)return {error:true as const,slug};const entries=Array.isArray(r.data?.entries)?r.data.entries:[];rank=entries.find((e:{username:string;rank:number})=>e.username===profile.data?.username)?.rank;}
  }
- if(!rank||!amounts[rank])return null;
- const expected=amounts[rank];const mismatch=!!award&&award.amount_cents!==expected;
+ const expected=weeklyPrizeCentsForRank(rank??null);
+ if(expected===null)return null;
+ const mismatch=!!award&&award.amount_cents!==expected;
  const base=slug==="race-to-win"?"/admin/prize-review":"/admin/prize-review/"+slug;
  return {slug,expected,mismatch,href:base+"?week="+encodeURIComponent(period)+"#winner-"+encodeURIComponent(playerId)};
  }));

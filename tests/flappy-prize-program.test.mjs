@@ -10,7 +10,9 @@ test("Flappy prize program keeps post-activation-only scoring, exact awards, RLS
     assert.match(sql, new RegExp("alter table private\\." + table + " enable row level security"));
   }
   assert.match(sql, /s\.starts_at >= p\.activated_at/);
-  assert.match(sql, /when 1 then 1500 when 2 then 300 when 3 then 200/);
+  const forwardSchedule = await read("supabase/migrations/20261225223149_unify_weekly_tournament_prize_schedule.sql");
+  assert.match(forwardSchedule, /SELECT CASE p_rank WHEN 1 THEN 500 WHEN 2 THEN 300 WHEN 3 THEN 200 ELSE NULL END/);
+  assert.match(forwardSchedule, /v_amount:=private\.weekly_tournament_prize_cents\(c\.effective_rank\)/);
   assert.match(sql, /c\.state<>'approved' then raise exception 'Candidate approval unavailable'/);
   assert.match(sql, /'paymentsEnabled',false/);
   assert.match(sql, /perform public\.rtw_admin_transition_winner/);
