@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { OtherGameAdminLinks } from "@/components/game/other-game-admin-links";
 import { BalanceHistory } from "@/app/admin/prize-review/balance-history";
 import { CompetitionIdentityEvidence } from "@/components/game/competition-identity-evidence";
@@ -8,7 +9,10 @@ import { Auth401Review } from "@/app/admin/prize-review/auth-401/review";
 
 const cell = { padding: ".55rem", borderBottom: "1px solid #405469", textAlign: "left" as const };
 const weekBefore = (week:string, days:number) => { const d=new Date(week+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-days); return d.toISOString().slice(0,10); };
-export async function WeeklyAdminOverview({game,requestedWeek}:{requestedWeek?:string;game:"race-to-win"|"flappy-race"|"jumping-race"}) {
+export type WeeklyReviewCard = {
+ playerId: string; rank: number; weeklyTotal: number; status: string; username?: string; controls: ReactNode;
+};
+export async function WeeklyAdminOverview({game,requestedWeek,reviewWeek,reviewCards=[]}:{requestedWeek?:string;reviewWeek?:string;reviewCards?:WeeklyReviewCard[];game:"race-to-win"|"flappy-race"|"jumping-race"}) {
  const auth=await getAuthorizedPrizeAdmin();
  if(!auth)return null;
  const {admin}=auth;
@@ -21,6 +25,11 @@ export async function WeeklyAdminOverview({game,requestedWeek}:{requestedWeek?:s
  const validWeek=typeof requestedWeek==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek)&&Number.isFinite(Date.parse(requestedWeek+"T12:00:00Z"))&&new Date(requestedWeek+"T12:00:00Z").getUTCDay()===1&&requestedWeek<current;
  let week=validWeek?requestedWeek!:weekBefore(current,7);
  const read=async(w:string)=>{
+ // Financial controls belong only to the server-authorized candidate for this exact week.
+ const authoritative = w===reviewWeek ? reviewCards.filter(c=>c.rank>=1&&c.rank<=3&&c.playerId) : [];
+ if(authoritative.length) return {data:authoritative.map(c=>({
+   player_id:c.playerId,rank_position:c.rank,weekly_total_score:c.weeklyTotal,tie_break_status:c.status,username:c.username
+ })),error:null};
  if(game==="race-to-win")return await admin.from("weekly_tournament_totals").select("player_id,rank_position,weekly_total_score,tie_break_status").eq("game_id",id).eq("tournament_week_start",w).gte("rank_position",1).lte("rank_position",3).order("rank_position",{ascending:true}).limit(3);
  const result=await admin.rpc(game==="flappy-race"?"flappy_read_ranking":"jr_weekly_leaderboard",{p_week:w,p_page:1});
  if(result.error)return {data:[],error:result.error};
@@ -41,7 +50,8 @@ export async function WeeklyAdminOverview({game,requestedWeek}:{requestedWeek?:s
  return {t,profile,identity,daily,runs};
  }));
  return <section className="weekly-admin-overview" style={{margin:"1rem 0"}}>
- <h2 style={{fontSize:"1.5rem"}}>GANADORES SEMANALES · CONSULTA HISTÓRICA</h2><p>Semana del {week}. Clasificación de consulta; no autoriza premios ni modifica el período de los controles existentes.</p>
+ <h2 style={{fontSize:"1.5rem"}}>GANADORES SEMANALES · REVISIÓN Y PREMIOS</h2><p>Semana del {week}. Verificación individual, revisión manual y balance global.</p>
+ {week!==reviewWeek&&<p>Consulta histórica. <a href={"?week="+encodeURIComponent(week)}>ABRIR EXPEDIENTE DE ESTA SEMANA</a></p>}
  {totals.error&&<p role="alert">Clasificación no disponible.</p>}
  <div className="weekly-admin-winner-grid">
  {[1,2,3].map(rank=>{
@@ -49,12 +59,18 @@ export async function WeeklyAdminOverview({game,requestedWeek}:{requestedWeek?:s
  const t=card?.t, profile=card?.profile, identity=card?.identity, daily=card?.daily, runs=card?.runs;
  const days=Array.from({length:7},(_,i)=>weekBefore(week,-i));
  const alerts=(flags.data??[]).filter(f=>t?.player_id&&f.player_id===t.player_id);
+ const review=week===reviewWeek&&t?.player_id ? reviewCards.find(c=>c.playerId===t.player_id&&c.rank===rank) : undefined;
  return <article key={rank} id={t?.player_id?"winner-"+t.player_id:undefined} className="profile-card" style={{padding:"1rem",marginBottom:"1rem",overflowWrap:"anywhere",minWidth:0}}>
  <h3>#{rank} · {profile?.data?.username??(t&&"username" in t?String(t.username):"Sin jugador registrado")}</h3>
  <p>Correo confirmado: {identity?.data?.user?.email_confirmed_at?identity.data.user.email:"—"}</p>
  <p>Total semanal: <strong>{t?.weekly_total_score??"—"}</strong> · Desempate: {t?.tie_break_status??"—"}</p>
+ {t?.player_id&&<section aria-label="Verificación y premio semanal" style={{display:"grid",gap:".6rem",margin:"1rem 0"}}>
+  {review ? review.controls : <><button type="button" className="button button--primary" disabled>IDENTIDAD VERIFICADA</button><p>{week!==reviewWeek?"Selecciona esta semana para revisar el expediente.":"Pendiente de un candidato elegible y del cierre seguro de la semana."}</p></>}
+  <BalanceHistory playerId={t.player_id}/>
+ </section>}
+ <h4>TOP 7 DE CADA DÍA</h4>
  {days.map(day=>{const rows=(daily?.data??[]).filter(d=>d.tournament_day===day);return <section key={day??"empty"}><h4>{day??"Sin partidas disponibles"} · Total diario: {rows.length?rows.reduce((s,d)=>s+d.score,0):"—"}</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Top","Puntos","Tiempo (s)","Distancia (m)","Estado","Detalle"].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead><tbody>{Array.from({length:7},(_,i)=>{const d=rows.find(d=>d.daily_rank===i+1);const run=runs?.data?.find(r=>r.id===d?.validated_run_id);return <tr key={i}>{[i+1,d?.score??"—",run?.elapsed_ms==null?"—":(run.elapsed_ms/1000).toFixed(2),run?.distance_millimeters==null?"—":(run.distance_millimeters/1000).toFixed(2),run?.eligibility_status??"—"].map((v,j)=><td key={j} style={cell}>{v}</td>)}<td style={cell}>{d&&game==="race-to-win"?<a href={"/admin/prize-review/runs/"+encodeURIComponent(d.validated_run_id)}>Ver</a>:d?<details><summary>Ver</summary><p>Referencia: {d.validated_run_id}</p><p>Verificación adicional: consultar historial.</p></details>:"—"}</td></tr>})}</tbody></table></div></section>})}
- {t?.player_id&&<section><h4>INFORME DEL JUGADOR</h4><AdminSecuritySignals flags={alerts} available={!flags.error}/><CompetitionIdentityEvidence actor={auth.context.userId} player={t.player_id} week={week}/><BalanceHistory playerId={t.player_id}/><OtherGameAdminLinks playerId={t.player_id} currentGame={game} week={week}/><details><summary>Errores técnicos y verificación</summary><p>Fallos de FINALIZE, Turnstile, sesiones simultáneas y partidas congeladas: no disponibles en esta consulta. No interpretar como ausencia de incidentes.</p></details><p><a href={game==="race-to-win"?"/admin/prize-review/players":game==="flappy-race"?"/admin/prize-review/flappy-race/players":"/admin/prize-review/jumping-race?week="+week+"&player="+encodeURIComponent(t.player_id)}>Consultar historial del jugador</a></p></section>}
+ {t?.player_id&&<section><h4>INFORME DEL JUGADOR</h4><AdminSecuritySignals flags={alerts} available={!flags.error}/><CompetitionIdentityEvidence actor={auth.context.userId} player={t.player_id} week={week}/><OtherGameAdminLinks playerId={t.player_id} currentGame={game} week={week}/><details><summary>Errores técnicos y verificación</summary><p>Fallos de FINALIZE, Turnstile, sesiones simultáneas y partidas congeladas: no disponibles en esta consulta. No interpretar como ausencia de incidentes.</p></details><p><a href={game==="race-to-win"?"/admin/prize-review/players":game==="flappy-race"?"/admin/prize-review/flappy-race/players":"/admin/prize-review/jumping-race?week="+week+"&player="+encodeURIComponent(t.player_id)}>Consultar historial del jugador</a></p></section>}
  <h4>Observaciones del sistema</h4>{!t?<p>Sin jugador para consultar.</p>:flags.error?<p>No disponibles.</p>:alerts.length?alerts.map((f,i)=><p key={i}>{f.created_at} · {f.severity} · {f.status} · {f.signal_summary}</p>):<p>Sin alertas en los registros consultados.</p>}
  {daily?.error&&<p role="alert">No se pudieron consultar las partidas.</p>}
  </article>})}

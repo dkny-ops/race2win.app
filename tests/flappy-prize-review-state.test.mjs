@@ -41,7 +41,7 @@ function load({authorized=true,state='approved',winnerStatus=null,rpcError=false
  };
  const source=readFileSync(new URL('../app/admin/prize-review/flappy-race/page.tsx',import.meta.url),'utf8');
  new Function('exports','module','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(compiled.exports,compiled,name=>name in imports?imports[name]:assert.fail(name));
- const find=node=>Array.isArray(node)?node.flatMap(find):node&&typeof node==='object'?[...(node.type===controls?[node.props]:[]),...find(node.props?.children)]:[];
+ const find=node=>Array.isArray(node)?node.flatMap(find):node&&typeof node==='object'?[...(node.type===controls?[node.props]:[]),...find(node.props?.children),...(Array.isArray(node.props?.reviewCards)?node.props.reviewCards.flatMap(c=>find(c.controls)):[])]:[];
  return {render:compiled.exports.default,find,calls,missing};
 }
 test('approved frozen candidate enables credit review even when no financial winner exists yet',async()=>{

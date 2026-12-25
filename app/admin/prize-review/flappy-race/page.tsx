@@ -76,10 +76,15 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
   const provisionalFlagCounts = new Map<string, number>();
   for (const flag of provisionalFlagsResult.data ?? []) provisionalFlagCounts.set(flag.player_id, (provisionalFlagCounts.get(flag.player_id) ?? 0) + 1);
   const card={border:"1px solid #405469",borderRadius:14,padding:"1rem",marginBottom:".75rem",overflowWrap:"anywhere" as const};
+  const reviewCards = candidates.map(t=>{
+    const prize=(winners.data??[]).find(x=>x.player_id===t.playerId&&x.award_type==="weekly_tournament");
+    return {playerId:t.playerId,rank:t.effectiveRank,weeklyTotal:t.weeklyTotal,status:t.state,username:t.username||name(t.playerId),
+      controls:<FlappyPrizeControls key={previousWeek+":"+t.playerId} playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={weeklyPrizeCentsForRank(t.effectiveRank)??0} credited={prize?.status==="approved_for_payment"||prize?.status==="paid"} />};
+  });
   return <main className="page-section shell narrow flappy-admin-review">
     <h1 className="flappy-admin-page-title">PANEL DE REVISIÓN SEMANAL</h1>
-    <WeeklyAdminOverview game="flappy-race" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
     <form method="get" className="profile-form" style={{margin:"1rem 0"}}><label>Semana de revisión (lunes) <input name="week" type="date" defaultValue={previousWeek} max={monday.toISOString().slice(0,10)} required /></label><button className="button" type="submit">VER SEMANA</button></form>
+    <WeeklyAdminOverview game="flappy-race" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} reviewWeek={previousWeek} reviewCards={reviewCards} />
     <div className="button-row" style={{marginBottom:"1.25rem"}}>
       <Link href="/admin/prize-review/auth-401" className="button button--secondary">REVISAR ACCESOS 401 →</Link>
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
@@ -107,7 +112,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
       </div>
       {t.playerId ? <><BalanceHistory playerId={t.playerId} /><CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} /><AdminSecuritySignals flags={(flags.data??[]).filter(f=>f.player_id===t.playerId)} /></> : <p>La identidad del jugador no pudo cargarse; no se habilitan acciones administrativas.</p>}
       <p>La evidencia detallada, código de verificación, crédito y pago se habilitarán solo después del cierre seguro del período.</p>
-    </article>)}</details> : candidates.map(t=>{
+    </article>)}</details> : <details style={{marginTop:"1rem"}}><summary>EXPEDIENTES Y EVIDENCIA ADICIONAL</summary>{candidates.map(t=>{
       const prize=(winners.data??[]).find(x=>x.player_id===t.playerId&&x.award_type==="weekly_tournament");
       const alerts=(flags.data??[]).filter(x=>x.player_id===t.playerId);
       const top=(daily.data??[]).filter(x=>x.player_id===t.playerId);
@@ -124,7 +129,6 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
         <CompetitionIdentityEvidence actor={auth.context.userId} player={t.playerId} week={previousWeek} />
         <AdminSecuritySignals flags={alerts} />
         <OtherGameAdminLinks playerId={t.playerId} currentGame="flappy-race" />
-        <FlappyPrizeControls key={previousWeek+":"+t.playerId} playerId={t.playerId} week={previousWeek} status={prizeCaseStates.get(t.playerId)??"pending_review"} balanceCents={balances.get(t.playerId)??0} prizeCents={weeklyPrizeCentsForRank(t.effectiveRank)??0} credited={prize?.status==="approved_for_payment"}  />
         <BlockPlayerControl playerId={t.playerId} username={name(t.playerId)} />
         <details><summary>Historial de decisiones del expediente semanal</summary><p>Estado: {prize?.status??"Pendiente"}</p><p>Nota: {prize?.admin_note??"Sin observaciones"}</p></details>
         <details><summary>Ver puntuaciones clasificadas</summary><p>{t.scores.length?t.scores.join(" · "):"Sin puntuaciones registradas."}</p></details>
@@ -137,7 +141,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
           {alerts.map((f,i)=><p key={i}>{f.severity} · {f.status} · {f.signal_summary}</p>)}
         </details>
       </article>;
-    })}
+    })}</details>}
     <p>Las solicitudes no autorizan pagos. Las acciones financieras de Flappy requieren integración y validación independiente.</p>
   </main>;
 }

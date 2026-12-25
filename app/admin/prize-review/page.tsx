@@ -87,17 +87,30 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
   }));
   const identities = new Map(identitiesList.map((entry) => [entry.id, entry]));
 
+  const reviewCards = ranked.map(entry => {
+    const winner=(winners.data??[]).find(w=>w.player_id===entry.player_id&&w.award_type==="weekly_tournament");
+    const name=identities.get(entry.player_id)?.username??undefined;
+    const expected=weeklyPrizeCentsForRank(entry.rank_position);
+    const mismatch=winner?.amount_cents!=null&&winner.amount_cents!==expected;
+    return {playerId:entry.player_id,rank:entry.rank_position,weeklyTotal:entry.weekly_total_score,status:entry.tie_break_status,username:name,
+      controls:<>
+        {mismatch&&<p role="alert">Importe histórico distinto del premio oficial. Requiere revisión antes de acreditar o pagar.</p>}
+        <OwnerEmailCode key={previousWeek+":"+entry.player_id} playerId={entry.player_id} week={previousWeek} credited={winner?.status==="approved_for_payment"||winner?.status==="paid"} closed={["paid","expired","disqualified"].includes(winner?.status??"")} />
+        <RtwCandidateRejection player={entry.player_id} week={previousWeek} />
+      </>};
+  });
   return <section className="page-section shell narrow">
     <p className="eyebrow">OWNER REVIEW · MANUAL APPROVAL</p>
     <h1>Panel de revisión semanal</h1>
-    <WeeklyAdminOverview game="race-to-win" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} />
     <form method="get" className="profile-form" style={{margin:"1rem 0"}}><label>Semana de revisión (lunes) <input name="week" type="date" defaultValue={previousWeek} max={monday.toISOString().slice(0,10)} required /></label><button className="button" type="submit">VER SEMANA</button></form>
+    <WeeklyAdminOverview game="race-to-win" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} reviewWeek={previousWeek} reviewCards={reviewCards} />
     <div className="button-row" style={{ marginTop: "1rem", marginBottom: "1.5rem" }}>
       <Link className="button button--primary" href="/admin/statistics">PLATFORM STATISTICS →</Link>
       <Link className="button button--primary" href="/admin/prize-review/auth-401">REVISAR ACCESOS 401 →</Link>
       <Link className="button button--primary" href="/admin/prize-review/players">VER JUGADORES →</Link>
     </div>
     <p>Semana del {previousWeek} · Resumen de ganadores y premios. Las acciones autorizadas acreditan premios; este panel nunca envía dinero.</p>
+    <details style={{marginTop:"1rem"}}><summary>EXPEDIENTES Y EVIDENCIA ADICIONAL</summary>
     {(totals.data ?? []).length === 0 ? <p>No ranked players for this week.</p> : (totals.data ?? []).map((entry) => {
       const winner = (winners.data ?? []).find((w) => w.player_id === entry.player_id && w.award_type === "weekly_tournament");
       const playerFlags = (flags.data ?? []).filter((flag) => flag.player_id === entry.player_id);
@@ -128,9 +141,7 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
         <OtherGameAdminLinks playerId={entry.player_id} currentGame="race-to-win" />
         <h3 style={{ fontSize: "1rem" }}>Acciones del propietario</h3>
         <p></p>
-        <OwnerEmailCode key={previousWeek+":"+entry.player_id} playerId={entry.player_id} week={previousWeek} credited={winner?.status==="approved_for_payment" || winner?.status==="paid"} closed={["paid","expired","disqualified"].includes(winner?.status??"")} />
         <BlockPlayerControl playerId={entry.player_id} username={name} />
-        <RtwCandidateRejection player={entry.player_id} week={previousWeek} />
         <details><summary>Historial de decisiones del expediente semanal</summary>
           <p>Estado de aprobación: {winner?.status ?? "Pendiente de revisión administrativa"}</p>
           {(entry.history ?? []).map((event, index) => <p key={index}>{event.at} · {event.decision} · {event.note}</p>)}
@@ -175,6 +186,7 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
         </details>
       </article>;
     })}
+    </details>
     <p>Las solicitudes no constituyen autorización de pago. Cada caso requiere revisión humana.</p>
     <p><Link href={ROUTES.home}>Back to home</Link></p>
   </section>;
