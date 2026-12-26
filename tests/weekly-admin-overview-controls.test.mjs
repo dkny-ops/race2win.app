@@ -7,7 +7,7 @@ const require=createRequire(import.meta.url);
 const React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 const actor='11111111-1111-4111-8111-111111111111',player='22222222-2222-4222-8222-222222222222',other='33333333-3333-4333-8333-333333333333';
-const current='2026-12-21',week='2026-12-14';
+const current='2027-01-18',week='2027-01-11';
 const schedule={exports:{}};
 new Function('exports','module','require',ts.transpileModule(readFileSync(new URL('../lib/competition/weekly-prizes.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(schedule.exports,schedule,require);
 const source=readFileSync(new URL('../components/game/weekly-admin-overview.tsx',import.meta.url),'utf8');
@@ -50,9 +50,17 @@ test('all three games use exact server-provided candidates in the upper Top 3 ca
 });
 test('unclosed historical or mismatched week has visible disabled verification, not active controls',async()=>{
  const {render}=load({ranking:[{player_id:other,rank_position:1,weekly_total_score:55,tie_break_status:'resolved'}]});
- const html=renderToStaticMarkup(await render({game:'race-to-win',requestedWeek:'2026-12-07',reviewWeek:week,reviewCards:[candidate(player,1)]}));
+ const html=renderToStaticMarkup(await render({game:'race-to-win',requestedWeek:'2027-01-04',reviewWeek:week,reviewCards:[candidate(player,1)]}));
  assert.doesNotMatch(html,/data-identity=/);assert.match(html,/disabled=""[^>]*>IDENTIDAD VERIFICADA/);
  assert.match(html,/ABRIR EXPEDIENTE DE ESTA SEMANA/);
+});
+test('prelaunch archive shows zero prize and no identity approval even with a stale candidate',async()=>{
+ const {render}=load({ranking:[{player_id:other,rank_position:1,weekly_total_score:55,tie_break_status:'resolved'}]});
+ const html=renderToStaticMarkup(await render({game:'race-to-win',requestedWeek:'2026-12-14',reviewWeek:'2026-12-14',reviewCards:[candidate(player,1)]}));
+ assert.match(html,/Historial de pruebas archivado/);
+ assert.match(html,/Premio previsto: <strong>\$0\.00/);
+ assert.doesNotMatch(html,/data-identity=|IDENTIDAD VERIFICADA|Pendiente de un candidato/);
+ assert.match(html,/TOP 7 DE CADA DÍA/);
 });
 test('owner gate prevents admin overview or controls from rendering',async()=>{
  const x=load({allowed:false});assert.equal(await x.render({game:'race-to-win',requestedWeek:week,reviewWeek:week,reviewCards:[candidate(player,1)]}),null);
