@@ -11,9 +11,9 @@ const current='2027-01-18',week='2027-01-11';
 const schedule={exports:{}};
 new Function('exports','module','require',ts.transpileModule(readFileSync(new URL('../lib/competition/weekly-prizes.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(schedule.exports,schedule,require);
 const source=readFileSync(new URL('../components/game/weekly-admin-overview.tsx',import.meta.url),'utf8');
-function load({allowed=true,ranking=[]}={}){
+function load({allowed=true,ranking=[],dailyScores=[],validatedRuns=[]}={}){
  const rpcCalls=[],tableCalls=[];
- const tables={games:{id:'game'},fraud_flags:[],profiles:{username:'Synthetic'},daily_top_scores:[],weekly_tournament_totals:ranking};
+ const tables={games:{id:'game'},fraud_flags:[],profiles:{username:'Synthetic'},daily_top_scores:dailyScores,validated_runs:validatedRuns,weekly_tournament_totals:ranking};
  const admin={from(table){tableCalls.push(table);const chain={then:resolve=>resolve({data:tables[table],error:null}),maybeSingle:async()=>({data:tables[table],error:null})};for(const method of ['select','eq','gte','lte','order','limit','in'])chain[method]=()=>chain;return chain;},rpc:async(name)=>{rpcCalls.push(name);return {data:{entries:[]},error:null}},auth:{admin:{getUserById:async()=>({data:{user:{email_confirmed_at:'2026-01-01',email:'synthetic@example.invalid'}},error:null})}}};
  const compiled={exports:{}};
  const imports={
@@ -82,5 +82,26 @@ test('all three pages retain one weekly winner-card section and place additional
   assert.doesNotMatch(page,/EXPEDIENTES Y EVIDENCIA ADICIONAL|<article className="profile-card"/);
   assert.match(page,/details:<[>]/);
   assert.match(page,/reviewCards=\{reviewCards\}/);
+ }
+});
+
+
+test('all three cards have Monday through Sunday folded by default and preserve daily totals and replay detail',async()=>{
+ const scores=[{tournament_day:week,daily_rank:1,score:42,validated_run_id:'fixture-run'}];
+ const runs=[{id:'fixture-run',elapsed_ms:3500,distance_millimeters:12000,eligibility_status:'valid'}];
+ for(const game of ['race-to-win','flappy-race','jumping-race']){
+  const {render}=load({dailyScores:scores,validatedRuns:runs});
+  const html=renderToStaticMarkup(await render({game,requestedWeek:week,reviewWeek:week,reviewCards:[candidate(player,1)]}));
+  const days=[...html.matchAll(/<details class="weekly-admin-day"([^>]*)><summary><span>([^<]+)<\/span><small> · Total diario: ([^<]+)<\/small>/g)];
+  const labels=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  assert.equal(days.length,21);
+  for(let i=0;i<3;i++) assert.deepEqual(days.slice(i*7,i*7+7).map(d=>d[2]),labels);
+  assert.ok(days.every(d=>!d[1].includes('open')));
+  assert.equal(days[0][3],'42');
+  assert.match(html,/aria-label="Lunes 2027-01-11 · Top 7"/);
+  assert.match(html,/<td[^>]*>42<\/td>/);
+  assert.match(html,/<td[^>]*>3\.50<\/td>/);
+  assert.match(html,/<td[^>]*>12\.00<\/td>/);
+  assert.match(html,/fixture-run/);
  }
 });
