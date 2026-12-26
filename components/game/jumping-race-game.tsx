@@ -57,23 +57,43 @@ const runnerAnimation = new WeakMap<JumpingRaceState, { lastJumps: number; landi
 let runnerSpritePreload: Promise<void> | null = null;
 let scenerySpritePreload: Promise<void> | null = null;
 
+function loadJumpingImage(path: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => {
+      // Loading and decoding are separate for async PNGs. Never draw a partially
+      // loaded scene or swap fallback artwork into approved sprites mid-frame.
+      if (typeof image.decode === "function") {
+        void image.decode().then(() => resolve(image), reject);
+      } else resolve(image);
+    };
+    image.onerror = () => reject(new Error(`Unable to load Jumping Race asset: ${path}`));
+    image.src = path;
+  });
+}
+
+async function settleVisualLoads(loads: Promise<void>[]): Promise<void> {
+  const results = await Promise.allSettled(loads);
+  // Even when an image fails, wait for every other image before revealing the
+  // scene. The visual fallback is then stable instead of flashing on arrival.
+  const failed = results.find(result => result.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
 function preloadScenerySprites(): Promise<void> {
   if (scenerySpritePreload) return scenerySpritePreload;
 
-  const load = (key: keyof typeof scenerySprites, path: string) => new Promise<void>((resolve, reject) => {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => { scenerySprites[key] = image; resolve(); };
-    image.onerror = () => reject(new Error(`Unable to load Jumping Race scenery: ${path}`));
-    image.src = path;
-  });
-  scenerySpritePreload = Promise.all([
+  const load = async (key: keyof typeof scenerySprites, path: string) => {
+    scenerySprites[key] = await loadJumpingImage(path);
+  };
+  scenerySpritePreload = settleVisualLoads([
     load("background", "/images/jumping-race/background.png"),
     load("platform1", "/images/jumping-race/platform-1.png"),
     load("platform2", "/images/jumping-race/platform-2.png"),
     load("platform3", "/images/jumping-race/platform-3.png"),
     load("platform4", "/images/jumping-race/platform-4.png"),
-  ]).then(() => undefined);
+  ]);
   return scenerySpritePreload;
 }
 
@@ -113,19 +133,13 @@ function runnerFeetBaseline(image: HTMLCanvasElement): number {
 function preloadRunnerSprites(): Promise<void> {
   if (runnerSpritePreload) return runnerSpritePreload;
 
-  runnerSpritePreload = Promise.all(RUNNER_FRAME_PATHS.map((path) => new Promise<void>((resolve, reject) => {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => {
-      const cleaned = removeLowAlphaFrameHalo(image);
-      runnerSprites.set(path, cleaned);
-      runnerFeetBaselines.set(path, runnerFeetBaseline(cleaned));
-      resolve();
-    };
-    image.onerror = () => reject(new Error(`Unable to load approved runner frame: ${path}`));
-    image.src = path;
-  }))).then(() => undefined);
-
+  runnerSpritePreload = settleVisualLoads(RUNNER_FRAME_PATHS.map(async (path) => {
+    const image = await loadJumpingImage(path);
+    const cleaned = removeLowAlphaFrameHalo(image);
+    const baseline = runnerFeetBaseline(cleaned);
+    runnerSprites.set(path, cleaned);
+    runnerFeetBaselines.set(path, baseline);
+  }));
   return runnerSpritePreload;
 }
 
@@ -302,6 +316,8 @@ export function JumpingRaceGame() {
   const [starting, setStarting] = useState(false);
   const chances = useReferralChances("jumping-race", status === "ready" && !starting);
   const [runnerAssetState, setRunnerAssetState] = useState<"loading" | "ready" | "fallback">("loading");
+  const [sceneryAssetState, setSceneryAssetState] = useState<"loading" | "ready" | "fallback">("loading");
+  const visualAssetsLoading = runnerAssetState === "loading" || sceneryAssetState === "loading";
   const humanCheckContainer = useRef<HTMLDivElement>(null);
   const humanCheckResolver = useRef<((verified: boolean) => void) | null>(null);
   const [humanCheckReady, setHumanCheckReady] = useState(false);
@@ -319,7 +335,10 @@ export function JumpingRaceGame() {
       () => { if (active) setRunnerAssetState("ready"); },
       () => { if (active) setRunnerAssetState("fallback"); },
     );
-    void preloadScenerySprites().catch(() => undefined);
+    void preloadScenerySprites().then(
+      () => { if (active) setSceneryAssetState("ready"); },
+      () => { if (active) setSceneryAssetState("fallback"); },
+    );
     return () => { active = false; };
   }, []);
 
@@ -500,7 +519,7 @@ export function JumpingRaceGame() {
   }, []);
 
   const start = useCallback(async () => {
-    if (starting || adblockChecking()) return;
+    if (visualAssetsLoading || starting || adblockChecking()) return;
     if (gameOverTimer.current !== null) { clearTimeout(gameOverTimer.current); gameOverTimer.current = null; }
     // Prime the existing soundtrack silently during the actual tap. Safari
     // may discard user activation while the asynchronous probe is running.
@@ -568,7 +587,7 @@ export function JumpingRaceGame() {
         countdownTimers.current = [];
       }, 3000),
     ];
-  }, [adblockChecking, checkAdblock, clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman]);
+  }, [adblockChecking, checkAdblock, clearCountdownTimers, musicIsAllowed, prepareMusic, releaseControls, starting, verifyOfficialHuman, visualAssetsLoading]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -597,6 +616,9 @@ export function JumpingRaceGame() {
   }, [jump, releaseControls]);
 
   useEffect(() => {
+    // Leave the canvas empty while the artwork loads. The very first visible
+    // game frame uses the final platform sprites (or stable failure fallback).
+    if (visualAssetsLoading) return;
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     game.current ??= freshJumpingRace();
@@ -676,9 +698,10 @@ export function JumpingRaceGame() {
       draw(ctx, state);
       id = requestAnimationFrame(tick);
     };
+    draw(ctx, game.current);
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [releaseControls, flush, finishOfficial]);
+  }, [releaseControls, flush, finishOfficial, visualAssetsLoading]);
 
   function startGesture(event: PointerEvent<HTMLElement>) {
     if (status !== "playing" || event.button !== 0) return;
@@ -719,8 +742,9 @@ export function JumpingRaceGame() {
   const playing = status === "playing";
   const active = playing || status === "countdown" || status === "over";
   return (
-    <>{adblockDialog}<section onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture} style={active ? { position: "fixed", inset: 0, zIndex: 2147483000, background: "#090d2d", display: "flex", flexDirection: "column", alignItems: "center", width: "100vw", height: "100dvh", overflow: "hidden", touchAction: "none" } : { maxWidth: 960, margin: "0 auto", textAlign: "center" }}>
-      <canvas ref={canvas} width={W} height={H} aria-label="Jumping Race: move left, right and jump" style={active ? { width: "100%", flex: "1 1 0", minHeight: 0, objectFit: "contain", display: "block" } : { width: "100%", height: "auto", display: "block", border: "2px solid #5260a8", borderRadius: 14, background: "#151943" }} />
+    <>{adblockDialog}<section onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture} style={active ? { position: "fixed", inset: 0, zIndex: 2147483000, background: "#090d2d", display: "flex", flexDirection: "column", alignItems: "center", width: "100vw", height: "100dvh", overflow: "hidden", touchAction: "none" } : { position: "relative", maxWidth: 960, margin: "0 auto", textAlign: "center" }}>
+      <canvas ref={canvas} width={W} height={H} aria-label="Jumping Race: move left, right and jump" aria-busy={visualAssetsLoading} style={active ? { width: "100%", flex: "1 1 0", minHeight: 0, objectFit: "contain", display: "block" } : { width: "100%", height: "auto", display: "block", border: "2px solid #5260a8", borderRadius: 14, background: "#151943" }} />
+      {visualAssetsLoading ? <div role="status" style={{ position: "absolute", top: 0, left: 0, right: 0, aspectRatio: `${W} / ${H}`, display: "grid", placeItems: "center", pointerEvents: "none", color: "#fff", fontWeight: 800 }}>LOADING GAME...</div> : null}
       {playing ? <div aria-label="Jumping Race controls" style={{flex:"0 0 auto",width:"100%",maxWidth:960,display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,padding:"8px 16px max(8px, env(safe-area-inset-bottom))",boxSizing:"border-box"}}>
         <div style={{display:"flex",gap:12}}>{([-1, 1] as const).map(direction => <button key={direction} type="button" aria-label={direction === -1 ? "Move left" : "Move right"} onPointerDown={event => holdDirection(event, direction)} onPointerMove={event => event.stopPropagation()} onPointerUp={releaseDirection} onPointerCancel={releaseDirection} onLostPointerCapture={releaseDirection} style={{minWidth:64,minHeight:56,border:"2px solid #58dfff",borderRadius:14,background:"#102459",color:"#fff",fontSize:28,touchAction:"none"}}>{direction === -1 ? "◀" : "▶"}</button>)}</div>
         <button type="button" aria-label="Jump" onPointerDown={event => { event.stopPropagation(); event.preventDefault(); jump(); }} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} style={{minWidth:96,minHeight:56,border:"2px solid #d379ff",borderRadius:14,background:"#50329a",color:"#fff",fontWeight:900,touchAction:"none"}}>JUMP</button>
@@ -730,9 +754,10 @@ export function JumpingRaceGame() {
       {status === "over" ? <div role="status" aria-live="assertive" style={{ position: "fixed", inset: 0, zIndex: 3, background: "rgba(4,7,26,.8)", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 16, pointerEvents: endPhase === "pending" ? "none" : "auto", color: "#fff", textAlign: "center", padding: 24 }}><strong style={{ fontSize: "clamp(2.5rem, 9vw, 5rem)" }}>GAME OVER</strong><strong style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>SCORE: {score}</strong>{endPhase === "complete" ? <button type="button" className="button button--primary" onClick={() => void start()}>PLAY AGAIN</button> : null}{endPhase === "failed" ? <><p>{officialNotice}</p><button type="button" className="button button--primary" onClick={() => { setEndPhase("idle"); setStatus("ready"); }}>RETURN TO START</button></> : null}</div> : null}
       {active ? null : (
         <>
-          <div className="jumping-start-actions"><div className="jumping-play-action"><button type="button" className="button button--primary" onClick={() => void start()} disabled={starting || runnerAssetState === "loading"}>{runnerAssetState === "loading" ? "LOADING RUNNER..." : starting ? "CONNECTING..." : "PLAY"}</button>{!starting && chances ? <span className="rtw-play-count" aria-live="polite" aria-label={`${chances.freeRemaining + chances.bonusRemaining} tickets remaining`}><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{chances.freeRemaining + chances.bonusRemaining}/5</span> : null}</div><Link className="button button--secondary" href="/games/jumping-race/scores#leaderboard">LEADERBOARD</Link><div className="jumping-share-action"><ShareGameButton game="jumping-race" /></div></div>
+          <div className="jumping-start-actions"><div className="jumping-play-action"><button type="button" className="button button--primary" onClick={() => void start()} disabled={starting || visualAssetsLoading}>{visualAssetsLoading ? "LOADING GAME..." : starting ? "CONNECTING..." : "PLAY"}</button>{!starting && chances ? <span className="rtw-play-count" aria-live="polite" aria-label={`${chances.freeRemaining + chances.bonusRemaining} tickets remaining`}><span className="rtw-play-count__ticket" aria-hidden="true">◉</span>{chances.freeRemaining + chances.bonusRemaining}/5</span> : null}</div><Link className="button button--secondary" href="/games/jumping-race/scores#leaderboard">LEADERBOARD</Link><div className="jumping-share-action"><ShareGameButton game="jumping-race" /></div></div>
           {!starting && chances?.freeRemaining === 0 ? <ShareBonusPrompt /> : null}
           {runnerAssetState === "fallback" ? <p role="alert" data-testid="jumping-race-runner-fallback">Developer diagnostic: approved runner sprites did not load; using the visual fallback.</p> : null}
+          {sceneryAssetState === "fallback" ? <p role="alert" data-testid="jumping-race-scenery-fallback">Some scenery images could not load; using a visual fallback for the missing artwork.</p> : null}
           {officialNotice ? <p role="status" aria-live="polite">{officialNotice}</p> : null}
           <p>Score: {score} · PC: Use ← / → to move and SPACE to jump · Mobile: Use ◀ / ▶ to move and JUMP to jump. Tap JUMP again in midair to double jump.</p>
         </>
