@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { FlappyRanking } from "@/lib/competition/flappy-ranking";
-import { weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
 
 export function FlappyRankingTable({ language }: { language: "en" | "es" }) {
   const [page, setPage] = useState(1);
@@ -39,12 +39,14 @@ export function FlappyRankingTable({ language }: { language: "en" | "es" }) {
         if (!response.ok) throw new Error("Unavailable");
         const result = await response.json();
         if (!Array.isArray(result.entries) || typeof result.tournamentWeek !== "string") throw new Error("Invalid results");
-        if (active) { setPrevious(result); setPreviousError(false); }
+        if (active) { setPrevious({ ...result, entries: result.tournamentWeek >= WEEKLY_PRIZE_FIRST_WEEK ? result.entries : [] }); setPreviousError(false); }
       } catch { if (active) setPreviousError(true); }
     }
     void loadPrevious();
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void loadPrevious(); }, 60_000);
-    return () => { active = false; window.clearInterval(timer); };
+    const focus = () => { void loadPrevious(); };
+    window.addEventListener("focus", focus);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); };
   }, []);
   function changePage(next: number) { setBoard(null); setError(false); setPage(next); }
   return <section className="scores-page flappy-ranking" aria-labelledby="flappy-ranking-title">
@@ -73,10 +75,10 @@ export function FlappyRankingTable({ language }: { language: "en" | "es" }) {
         <p className="eyebrow">{es ? "SEMANA ANTERIOR · HORA DE NUEVA YORK" : "PREVIOUS WEEK · NEW YORK TIME"}</p>
         <h2>{es ? "GANADORES DE LA SEMANA PASADA" : "LAST WEEK WINNERS"}</h2>
       </div></div>
-      <p className="scores-ranking-subtitle">{"WEEK OF " + (previous?.tournamentWeek ?? "LAST COMPLETED WEEK")} · {es ? "RESULTADOS DE PRUEBA · SIN PREMIOS" : "TEST RESULTS · NO PRIZES"}</p>
+      <p className="scores-ranking-subtitle">{"WEEK OF " + (previous?.tournamentWeek ?? "LAST COMPLETED WEEK")} · {previous && previous.tournamentWeek >= WEEKLY_PRIZE_FIRST_WEEK ? (es ? "RESULTADOS OFICIALES" : "OFFICIAL WEEKLY RESULTS") : (es ? "SIN GANADORES OFICIALES" : "NO OFFICIAL WINNERS")}</p>
       {previousError ? <p role="status" className="scores-message">{es ? "Resultados temporalmente no disponibles." : "Previous week results temporarily unavailable."}</p>
         : !previous ? <p role="status" className="scores-message">{es ? "Cargando semana anterior…" : "Loading last week…"}</p>
-        : previous.entries.length === 0 ? <p className="scores-message">{es ? "No hay puntuaciones verificadas de la semana anterior." : "No verified scores for last week."}</p>
+        : previous.entries.length === 0 ? <p className="scores-message">{es ? "No hay ganadores oficiales de la semana anterior." : "No official winners for last week."}</p>
         : <div className="scores-table scores-ranking-table scores-table--leaderboard" role="table" aria-label="Flappy Race previous week top three">
           <div className="scores-table__header" role="row"><span role="columnheader">RANK</span><span role="columnheader">RACER</span><span role="columnheader">SCORE</span></div>
           {previous.entries.map(entry => <div className={"scores-table__row ranking-row ranking-row--" + entry.rank} role="row" key={entry.rank}>

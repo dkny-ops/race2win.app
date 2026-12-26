@@ -1,4 +1,4 @@
-import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { NextResponse } from "next/server";
 import { getVerifiedPlayerId, getWhatsAppClaimUrl, NO_STORE_HEADERS } from "@/lib/competition/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
@@ -26,7 +26,7 @@ export async function GET() {
       if (!row || typeof row !== "object") continue;
       const c = row as Record<string, unknown>;
       if (typeof c.game !== "string" || !Object.hasOwn(names, c.game) ||
-          typeof c.week !== "string" || !/^20\d{2}-\d{2}-\d{2}$/.test(c.week) ||
+          typeof c.week !== "string" || !/^20\d{2}-\d{2}-\d{2}$/.test(c.week) || c.week < WEEKLY_PRIZE_FIRST_WEEK ||
           typeof c.rankPosition !== "number" || ![1,2,3].includes(c.rankPosition) ||
           c.prizeCents !== weeklyPrizeCentsForRank(c.rankPosition)) continue;
       const game = c.game as Game;

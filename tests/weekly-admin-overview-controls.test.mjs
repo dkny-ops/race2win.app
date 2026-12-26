@@ -48,11 +48,15 @@ test('all three games use exact server-provided candidates in the upper Top 3 ca
   assert.match(html,/#3 · Sin jugador registrado/);assert.equal(rpcCalls.length,0);assert.ok(!tableCalls.includes('weekly_tournament_totals'));
  }
 });
-test('unclosed historical or mismatched week has visible disabled verification, not active controls',async()=>{
+test('unclosed historical or mismatched week is empty and has disabled verification, not active controls',async()=>{
  const {render}=load({ranking:[{player_id:other,rank_position:1,weekly_total_score:55,tie_break_status:'resolved'}]});
  const html=renderToStaticMarkup(await render({game:'race-to-win',requestedWeek:'2027-01-04',reviewWeek:week,reviewCards:[candidate(player,1)]}));
  assert.doesNotMatch(html,/data-identity=/);assert.match(html,/disabled=""[^>]*>IDENTIDAD VERIFICADA/);
  assert.match(html,/ABRIR EXPEDIENTE DE ESTA SEMANA/);
+ assert.doesNotMatch(html,/id="winner-/);
+ assert.equal((html.match(/class="weekly-admin-card-finance"/g)||[]).length,3);
+ assert.equal((html.match(/class="weekly-admin-card-daily"/g)||[]).length,3);
+ assert.equal((html.match(/class="weekly-admin-card-balance"/g)||[]).length,3);
 });
 test('prelaunch archive shows zero prize and no identity approval even with a stale candidate',async()=>{
  const {render}=load({ranking:[{player_id:other,rank_position:1,weekly_total_score:55,tie_break_status:'resolved'}]});
@@ -60,7 +64,11 @@ test('prelaunch archive shows zero prize and no identity approval even with a st
  assert.match(html,/Historial de pruebas archivado/);
  assert.match(html,/Premio previsto: <strong>\$0\.00/);
  assert.doesNotMatch(html,/data-identity=|IDENTIDAD VERIFICADA|Pendiente de un candidato/);
- assert.match(html,/TOP 7 DE CADA DÍA/);
+ assert.equal((html.match(/TOP 7 DE CADA DÍA/g)||[]).length,3);
+ assert.equal((html.match(/SIN JUGADOR|Sin jugador registrado/g)||[]).length,3);
+ assert.equal((html.match(/PAGO EXITOSO · \$0\.00/g)||[]).length,3);
+ assert.doesNotMatch(html,/id="winner-/);
+ assert.match(html,/grid-template-rows:subgrid/);
 });
 test('owner gate prevents admin overview or controls from rendering',async()=>{
  const x=load({allowed:false});assert.equal(await x.render({game:'race-to-win',requestedWeek:week,reviewWeek:week,reviewCards:[candidate(player,1)]}),null);

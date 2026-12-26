@@ -74,5 +74,30 @@ await run("select private.refresh_competition_week('"+games[0]+"','2026-12-28')"
 assert.equal(Number((await one("select weekly_total_score n from public.weekly_tournament_totals where tournament_week_start='2026-12-28'")).n),100);
 assert.equal(Number((await one("select weekly_total n from private.flappy_prize_standings('2026-12-28')")).n),100);
 assert.equal(Number((await one("select weekly_total n from private.jr_prize_standings('2026-12-28')")).n),100);
+await run(readFileSync(new URL('../../supabase/migrations/20261226001155_read_only_official_previous_week_winners.sql',import.meta.url),'utf8'));
+for(const slug of ['race-to-win','flappy-race','jumping-race']) assert.deepEqual((await one("select public.rtw_read_official_last_week_winners('"+slug+"','2026-12-14') x")).x,[]);
+await run('set role anon');
+await assert.rejects(run("select public.rtw_read_official_last_week_winners('race-to-win','2026-12-14')"),/permission denied/);
+await run('reset role');
+// Isolated simulated post-launch week: override only the cutoff helper and
+// seed a new official snapshot in the previous completed week, never prod.
+const last=(await one("select (date_trunc('week',now() AT TIME ZONE 'America/New_York')::date-7)::text d")).d;
+const official='91919191-9191-4191-8191-919191919191';
+await run("create or replace function private.weekly_prize_launch_at() returns timestamptz language sql immutable set search_path to '' as $$ select '2020-01-01T05:00:00Z'::timestamptz $$");
+await run(`delete from public.weekly_tournament_totals where tournament_week_start='${last}';
+ delete from private.flappy_prize_period_results where week='${last}';
+ delete from private.jumping_race_prize_period_results where week='${last}';
+ delete from private.flappy_week_closures where week='${last}';
+ insert into public.profiles values ('${official}','official-fixture');
+ update private.flappy_prize_program set inaugural_week_start='2020-01-06';
+ update private.jumping_race_prize_program set inaugural_week_start='2020-01-06';
+ insert into public.weekly_tournament_totals(game_id,player_id,tournament_week_start,rank_position,weekly_total_score,tie_break_status) values ('${games[0]}','${official}','${last}',1,321,'resolved');
+ insert into private.flappy_prize_period_results values ('${last}','${official}','official-fixture',321,array[321],1,false);
+ insert into private.jumping_race_prize_period_results values ('${last}','${official}','official-fixture',321,array[321],1,false);
+ insert into private.flappy_week_closures values ('${last}');`);
+for(const slug of ['race-to-win','flappy-race','jumping-race']){
+ const list=(await one("select public.rtw_read_official_last_week_winners('"+slug+"','"+last+"') x")).x;
+ assert.ok(list.some(c=>c.username==='official-fixture'&&c.rank===1&&c.weeklyTotal===321&&c.amountCents===500),slug);
+}
 console.log('PASS: immutable credit reversals, old settled payout preserved, no pending claims, no old award recreation, launch cutoff for all three games, spanning-activation sessions excluded');
 } catch(e){console.error(e.message,e.code,e.detail,e.where);process.exitCode=1;} finally {await db.close();}

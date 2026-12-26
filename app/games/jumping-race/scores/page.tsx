@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getVerifiedUserContext } from "@/lib/supabase/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
-import { weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jumping Race Weekly Leaderboard", robots: { index: false, follow: false } };
@@ -28,13 +28,13 @@ export default async function JumpingRaceScoresPage({ searchParams }: { searchPa
     db.rpc("jr_competition_enabled"),
     db.rpc("jr_weekly_leaderboard", { p_week: week, p_page: page }),
     context ? db.rpc("jr_personal_weekly_score", { p_player_id: context.userId }) : Promise.resolve({ data: null, error: null }),
-    db.rpc("jr_weekly_leaderboard", { p_week: previousWeek, p_page: 1 }),
+    previousWeek < WEEKLY_PRIZE_FIRST_WEEK ? Promise.resolve({ data: [], error: null }) : db.rpc("rtw_read_official_last_week_winners", { p_game_slug: "jumping-race", p_week: previousWeek }),
   ]) : [{ data: false, error: null }, { data: null, error: true }, { data: null, error: true }, { data: null, error: true }];
   const enabled = enabledResponse.data === true;
   const rankings = (rankingResponse.data?.entries ?? []) as Ranking[];
   const hasNextPage = rankingResponse.data?.hasNextPage === true;
   const weekly = (weeklyResponse.data ?? []) as Weekly[];
-  const previousRankings = ((previousResponse.data?.entries ?? []) as Ranking[]).filter((r) => r.rank !== null && r.rank >= 1 && r.rank <= 3 && !r.reviewRequired && Number.isSafeInteger(r.weeklyTotal) && r.weeklyTotal >= 0);
+  const previousRankings = ((Array.isArray(previousResponse.data) ? previousResponse.data : []) as Ranking[]).filter((r) => r.rank !== null && r.rank >= 1 && r.rank <= 3 && !r.reviewRequired && Number.isSafeInteger(r.weeklyTotal) && r.weeklyTotal >= 0);
   const unavailable = Boolean(rankingResponse.error || enabledResponse.error);
   return <section className="page-section scores-page jumping-scores-page"><div className="shell">
     <Link href="/games/jumping-race" className="button button--secondary" style={{ marginBottom: "1.25rem" }}>← BACK TO JUMPING RACE</Link>
@@ -58,9 +58,9 @@ export default async function JumpingRaceScoresPage({ searchParams }: { searchPa
     </section>
     <section id="last-week-winners" className="scores-panel scores-ranking-panel" aria-label="Last week winners" style={{ marginTop: 24 }}>
       <div className="scores-ranking-title"><span className="scores-ranking-symbol" aria-hidden="true">🏆</span><div><p className="eyebrow">PREVIOUS WEEK · NEW YORK TIME</p><h2>LAST WEEK WINNERS</h2></div></div>
-      <p className="scores-ranking-subtitle">WEEK OF {previousWeek} · TEST RESULTS · NO PRIZES</p>
+      <p className="scores-ranking-subtitle">WEEK OF {previousWeek} · {previousWeek < WEEKLY_PRIZE_FIRST_WEEK ? "NO OFFICIAL WINNERS" : "OFFICIAL WEEKLY RESULTS"}</p>
       {previousResponse.error ? <p role="status" className="scores-message">Previous week results temporarily unavailable.</p>
-        : previousRankings.length === 0 ? <p className="scores-message">No verified scores for last week.</p>
+        : previousRankings.length === 0 ? <p className="scores-message">No official winners for last week.</p>
         : <div className="scores-table scores-ranking-table scores-table--leaderboard jumping-scores-table" role="table" aria-label="Jumping Race previous week top three">
           <div className="scores-table__header" role="row"><span role="columnheader">RANK</span><span role="columnheader">RACER</span><span role="columnheader">SCORE</span></div>
           {previousRankings.map((entry) => <div className={`scores-table__row ranking-row ranking-row--${entry.rank}`} role="row" key={entry.rank}>

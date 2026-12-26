@@ -1,4 +1,4 @@
-import { weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -132,13 +132,13 @@ export default async function JumpingRaceReviewPage({ searchParams }: {
       <button className="button button--primary">BUSCAR</button>
     </form>
     <WeeklyAdminOverview game="jumping-race" requestedWeek={typeof selectedWeek==="string"?selectedWeek:undefined} reviewWeek={week} reviewCards={reviewCards} />
-    <p>Ganadores de la semana del {week}. Las decisiones requieren revisión humana; Jumping Race mantiene su propio programa de premios y sus controles independientes.</p>
+    <p>{week < WEEKLY_PRIZE_FIRST_WEEK ? "Semana de prueba archivada; sin ganadores oficiales ni premios pendientes." : "Los premios oficiales requieren revisión humana."}</p>
     <section>
       <h2>ESTADO DEL CIERRE AUTOMÁTICO Y REVISIÓN DE PREMIOS</h2>
       <p>{review.enabled ? (review.frozen ? "Clasificación de premios congelada." : "Semana sin clasificación de premios congelada.") : "Programa de premios desactivado."}</p>
       {!review.enabled && <JumpingPrizeControls enabled={false} week={week} />}
       {canClose && <p role="status">Cierre automático pendiente. El servidor procesa la semana anterior sin intervención manual; los premios requieren revisión humana.</p>}
-      {review.ties > 0 && <p>Jugadores con empate exacto pendientes de revisión: {review.ties}.</p>}
+      {week >= WEEKLY_PRIZE_FIRST_WEEK && review.ties > 0 && <p>Jugadores con empate exacto pendientes de revisión: {review.ties}.</p>}
     </section>
     <section>
       <h2>Jugadores de Jumping Race</h2>

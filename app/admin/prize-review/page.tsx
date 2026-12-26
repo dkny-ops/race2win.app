@@ -1,4 +1,4 @@
-import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { RtwCandidateRejection } from "@/components/game/rtw-candidate-rejection";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
@@ -76,7 +76,7 @@ export default async function AdminPrizeReviewPage({searchParams}: {searchParams
       <Link className="button button--primary" href="/admin/prize-review/auth-401">REVISAR ACCESOS 401 →</Link>
       <Link className="button button--primary" href="/admin/prize-review/players">VER JUGADORES →</Link>
     </div>
-    <p>Semana del {previousWeek} · Resumen de ganadores y premios. Las acciones autorizadas acreditan premios; este panel nunca envía dinero.</p>
+    <p>{previousWeek < WEEKLY_PRIZE_FIRST_WEEK ? "Semana de prueba archivada; sin ganadores oficiales ni premios pendientes." : "Las acciones autorizadas acreditan premios; este panel nunca envía dinero."}</p>
     <p>Las solicitudes no constituyen autorización de pago. Cada caso requiere revisión humana.</p>
     <p><Link href={ROUTES.home}>Back to home</Link></p>
   </section>;

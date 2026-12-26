@@ -1,4 +1,4 @@
-import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { WeeklyAdminOverview } from "@/components/game/weekly-admin-overview";
 import { FlappyPrizeControls } from "./prize-controls";
 import { FlappyAdminControls } from "@/components/game/flappy-admin-controls";
@@ -81,8 +81,8 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
       <Link href="/" className="button button--secondary">← VOLVER A HOME</Link>
       <Link href="/admin/prize-review/flappy-race/players" className="button button--primary">BUSCAR JUGADOR →</Link>
     </div>
-    <p>Ganadores de la semana del {previousWeek}. Solo se muestran los primeros tres puestos; premios sujetos a revisión humana.</p>
-    {retainedRuns.length > 0 && <section className="profile-card" style={{...card, border:"1px solid rgba(255,193,7,.55)"}}>
+    <p>{previousWeek < WEEKLY_PRIZE_FIRST_WEEK ? "Semana de prueba archivada; sin ganadores oficiales ni premios pendientes." : "Solo se muestran los tres primeros puestos oficiales; premios sujetos a revisión humana."}</p>
+    {previousWeek >= WEEKLY_PRIZE_FIRST_WEEK && retainedRuns.length > 0 && <section className="profile-card" style={{...card, border:"1px solid rgba(255,193,7,.55)"}}>
       <h2>PARTIDAS RETENIDAS ANTES DEL CIERRE</h2>
       <p>Estas {retainedRuns.length} partidas no están abiertas: el servidor las retuvo para una decisión humana. Revísalas para permitir el cierre automático. Aprobar solo incluye un replay que el servidor ya confirmó; rechazar no modifica balances ni ejecuta pagos.</p>
       {retainedRuns.map(run => <details key={run.session_id} style={{margin:".75rem 0"}}>
@@ -91,7 +91,7 @@ export default async function FlappyReviewPage({searchParams}: {searchParams?: P
         <FlappyAdminControls sessionId={run.session_id} replayMatches={run.verification === "replay_verified"} />
       </details>)}
     </section>}
-    <h2>ESTADO DEL CIERRE AUTOMÁTICO</h2><p role="status">{candidates.length ? "Expedientes disponibles para revisión humana." : retainedRuns.length ? "Pendiente de revisión de partidas retenidas." : "Sin expedientes disponibles; el servidor procesa el cierre automáticamente."}</p>
+    <h2>ESTADO DEL CIERRE AUTOMÁTICO</h2><p role="status">{previousWeek < WEEKLY_PRIZE_FIRST_WEEK ? "Período de prueba archivado. Cualquier revisión de seguridad se conserva en el historial, sin premios." : candidates.length ? "Expedientes disponibles para revisión humana." : retainedRuns.length ? "Pendiente de revisión de partidas retenidas." : "Sin expedientes disponibles; el servidor procesa el cierre automáticamente."}</p>
     <p style={{ fontSize: ".9rem", opacity: .8 }}>El cierre congela únicamente la clasificación del período. No acredita balances ni ejecuta pagos; después abre los expedientes de los tres candidatos para revisión manual.</p>
     <p>Las solicitudes no autorizan pagos. Las acciones financieras de Flappy requieren integración y validación independiente.</p>
   </main>;

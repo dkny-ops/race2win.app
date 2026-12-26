@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeLabelForRank } from "@/lib/competition/weekly-prizes";
 import { PendingRun } from "@/components/scores/pending-run";
 import { usePlayerLanguage } from "@/lib/i18n/use-player-language";
 
@@ -89,7 +89,7 @@ export function LeaderboardTable() {
         const response = await fetch("/api/leaderboard/last-week", { cache: "no-store" });
         if (!response.ok) throw new Error("Previous week unavailable");
         const previous = await response.json() as PreviousWeek;
-        if (active) { setPreviousWeek(previous); setPreviousWeekError(false); }
+        if (active) { setPreviousWeek({ ...previous, entries: previous.tournamentWeek >= WEEKLY_PRIZE_FIRST_WEEK ? previous.entries : [] }); setPreviousWeekError(false); }
       } catch {
         if (active) setPreviousWeekError(true);
       }
@@ -130,7 +130,7 @@ export function LeaderboardTable() {
       <p className="scores-ranking-subtitle">{previousWeek ? `WEEK OF ${previousWeek.tournamentWeek}` : "LAST COMPLETED WEEK"}</p>
       {previousWeekError ? <p className="scores-message" role="status">Previous week&apos;s results are temporarily unavailable.</p>
         : !previousWeek ? <p className="scores-message" role="status">{t("LOADING LAST WEEK…", "CARGANDO SEMANA ANTERIOR…")}</p>
-        : previousWeek.entries.length === 0 ? <p className="scores-message">{t("No verified public scores for last week.", "No hay puntuaciones públicas verificadas de la semana anterior.")}</p>
+        : previousWeek.entries.length === 0 ? <p className="scores-message">{t("No official winners for last week.", "No hay ganadores oficiales de la semana anterior.")}</p>
         : <div className="scores-table scores-ranking-table scores-table--leaderboard" role="table" aria-label="Previous week provisional top three">
           <div className="scores-table__header" role="row"><span role="columnheader">RANK</span><span role="columnheader">RACER</span><span role="columnheader">SCORE</span></div>
           {previousWeek.entries.map(entry => <div className={`scores-table__row ranking-row ranking-row--${entry.rank}`} role="row" key={entry.rank}>

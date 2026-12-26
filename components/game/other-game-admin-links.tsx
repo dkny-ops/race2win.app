@@ -1,4 +1,4 @@
-import { weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
+import { WEEKLY_PRIZE_FIRST_WEEK, weeklyPrizeCentsForRank } from "@/lib/competition/weekly-prizes";
 import { getAuthorizedPrizeAdmin } from "@/lib/security/prize-admin";
 import { currentNewYorkTournamentWeek } from "@/lib/competition/scores";
 type GameSlug = "race-to-win"|"flappy-race"|"jumping-race";
@@ -8,6 +8,7 @@ export async function OtherGameAdminLinks({playerId,currentGame,week}:{playerId:
  const {admin}=auth;
  const d=new Date(currentNewYorkTournamentWeek()+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-7);
  const period=week??d.toISOString().slice(0,10);
+ if(period<WEEKLY_PRIZE_FIRST_WEEK)return null;
  const [games,profile]=await Promise.all([admin.from("games").select("id,slug").in("slug",Object.keys(labels)),admin.from("profiles").select("username").eq("user_id",playerId).maybeSingle()]);
  if(games.error||profile.error||!profile.data)return <p>Otros premios: consulta no disponible.</p>;
  const awards=await admin.from("provisional_winners").select("game_id,status,rank_position,amount_cents").eq("player_id",playerId).eq("award_type","weekly_tournament").eq("tournament_week_start",period);
@@ -18,8 +19,7 @@ export async function OtherGameAdminLinks({playerId,currentGame,week}:{playerId:
  if(award&&["disqualified","expired"].includes(award.status))return null;
  let rank=award?.rank_position;
  if(!rank){
- if(slug==="race-to-win"){const r=await admin.from("weekly_tournament_totals").select("rank_position").eq("game_id",g.id).eq("player_id",playerId).eq("tournament_week_start",period).maybeSingle();if(r.error)return {error:true as const,slug};rank=r.data?.rank_position;}
- else{const r=await admin.rpc(slug==="flappy-race"?"flappy_read_ranking":"jr_weekly_leaderboard",{p_week:period,p_page:1});if(r.error)return {error:true as const,slug};const entries=Array.isArray(r.data?.entries)?r.data.entries:[];rank=entries.find((e:{username:string;rank:number})=>e.username===profile.data?.username)?.rank;}
+ const r=await admin.rpc("rtw_read_official_last_week_winners",{p_game_slug:slug,p_week:period});if(r.error)return {error:true as const,slug};const entries=Array.isArray(r.data)?r.data:[];rank=entries.find((e:{username:string;rank:number})=>e.username===profile.data?.username)?.rank;
  }
  const expected=weeklyPrizeCentsForRank(rank??null);
  if(expected===null)return null;

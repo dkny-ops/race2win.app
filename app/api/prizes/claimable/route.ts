@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getVerifiedPlayerId, getWhatsAppClaimUrl, NO_STORE_HEADERS } from "@/lib/competition/server";
+import { WEEKLY_PRIZE_FIRST_WEEK } from "@/lib/competition/weekly-prizes";
 import type { ClaimablePrize, ClaimablePrizeResponse } from "@/lib/competition/types";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import { createSecurityRequestId, logSecurityEvent } from "@/lib/observability/security-event";
@@ -30,6 +31,7 @@ export async function GET() {
       .from("provisional_winners")
       .select("id, award_type, amount_cents, claim_deadline_at")
       .eq("player_id", playerId)
+      .gte("tournament_week_start", WEEKLY_PRIZE_FIRST_WEEK)
       .eq("status", "provisional")
       .eq("allocation_status", "allocated")
       .gte("claim_deadline_at", new Date().toISOString())
@@ -40,6 +42,7 @@ export async function GET() {
       .from("provisional_winners")
       .select("amount_cents")
       .eq("player_id", playerId)
+      .gte("tournament_week_start", WEEKLY_PRIZE_FIRST_WEEK)
       .in("status", ["provisional", "claim_started", "under_review", "verified"])
       .eq("allocation_status", "allocated");
     if (pendingError) throw pendingError;

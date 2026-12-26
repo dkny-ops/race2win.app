@@ -7,7 +7,7 @@ const require=createRequire(import.meta.url);
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const actor='11111111-1111-4111-8111-111111111111';
 const player='22222222-2222-4222-8222-222222222222';
-const week='2026-12-14';
+const week='2027-01-04';
 const body={game:'jumping-race',week,playerId:player,confirmedManualMatch:true};
 function load(path,imports){
  const compiled={exports:{}};
@@ -67,5 +67,6 @@ test('all three top-three claims produce individual contact buttons independentl
  assert.deepEqual(calls,[{name:'rtw_weekly_prize_contacts',args:{p_player:player}}]);
  const paid=await (await contacts({paymentReady:true,claims:[]}).api.GET()).json();assert.ok(paid.paymentWhatsappUrl);assert.equal(paid.claims.length,0);
  const invalid=await (await contacts({claims:[{game:'flappy-race',week,rankPosition:1,prizeCents:1500}]}).api.GET()).json();assert.equal(invalid.claims.length,0);
+ const archived=await (await contacts({claims:[{game:'flappy-race',week:'2026-12-14',rankPosition:1,prizeCents:500}]}).api.GET()).json();assert.equal(archived.claims.length,0);
  const anonymous=contacts({authenticated:false});assert.equal((await anonymous.api.GET()).status,401);assert.equal(anonymous.calls.length,0);
 });
