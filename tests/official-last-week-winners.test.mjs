@@ -18,9 +18,11 @@ for(const [path,slug] of [['app/api/leaderboard/last-week/route.ts','race-to-win
   const route=week=>load(path,{'next/server':require('next/server'),'@/lib/competition/weekly-prizes':schedule,'@/lib/competition/scores':{currentNewYorkTournamentWeek:()=>week},'@/lib/supabase/admin':{createAdminClient:()=>db,isAdminConfigured:()=>true},'@/lib/routes':{RACE_TO_WIN_GAME_SLUG:'race-to-win'}});
   const historical=await route('2026-12-21').GET();
   assert.deepEqual(await historical.json(),{tournamentWeek:'2026-12-14',entries:[]});assert.equal(calls.length,0);
-  const official=await route('2027-01-04').GET();
+  const practice=await route('2027-01-04').GET();
+  assert.deepEqual(await practice.json(),{tournamentWeek:'2026-12-28',entries:[]});assert.equal(calls.length,0);
+  const official=await route('2027-01-11').GET();
   assert.equal(official.status,200);assert.equal((await official.json()).entries[0].username,'OfficialFixture');
-  assert.deepEqual(calls,[['rtw_read_official_last_week_winners',{p_game_slug:slug,p_week:'2026-12-28'}]]);
+  assert.deepEqual(calls,[['rtw_read_official_last_week_winners',{p_game_slug:slug,p_week:'2027-01-04'}]]);
  });
 }
 test('Jumping previous week is independent of raw ranking and hidden before inaugural week',()=>{

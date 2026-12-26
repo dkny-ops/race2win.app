@@ -74,6 +74,42 @@ await run("select private.refresh_competition_week('"+games[0]+"','2026-12-28')"
 assert.equal(Number((await one("select weekly_total_score n from public.weekly_tournament_totals where tournament_week_start='2026-12-28'")).n),100);
 assert.equal(Number((await one("select weekly_total n from private.flappy_prize_standings('2026-12-28')")).n),100);
 assert.equal(Number((await one("select weekly_total n from private.jr_prize_standings('2026-12-28')")).n),100);
+
+// Postponement: prior migration retains its historical Jan 1 test above.
+// New schedule must exclude Jan 1-3 and sessions that straddle midnight.
+await run('begin;'+readFileSync(new URL('../../supabase/migrations/20261226011528_move_official_tournament_start_to_january_4.sql',import.meta.url),'utf8')+';commit;');
+assert.equal((await one("select private.weekly_prize_first_week()::text d")).d,'2027-01-04');
+assert.equal((await one("select private.weekly_prize_launch_at() = '2027-01-04T05:00:00Z'::timestamptz ok")).ok,true);
+for (const table of ['flappy_prize_program','jumping_race_prize_program']) {
+  const row=await one("select enabled and inaugural_week_start='2027-01-04' and activated_at='2027-01-04T05:00:00Z'::timestamptz ok from private."+table);
+  assert.equal(row.ok,true);
+}
+const afterShift=[
+ ['44444444-aaaa-4111-8111-111111111111','2027-01-03T23:00:00-05:00','2027-01-03T23:00:10-05:00','2027-01-03','2026-12-28',900],
+ ['55555555-aaaa-4111-8111-111111111111','2027-01-03T23:59:59-05:00','2027-01-04T00:00:01-05:00','2027-01-04','2027-01-04',700],
+ ['66666666-aaaa-4111-8111-111111111111','2027-01-04T00:00:00-05:00','2027-01-04T00:00:10-05:00','2027-01-04','2027-01-04',200],
+];
+for(const [session,started,finished,day,week,score] of afterShift){
+ await run(`insert into public.game_sessions values('${session}','${player}','${games[0]}','${started}');
+  insert into public.validated_runs values(gen_random_uuid(),'${session}','${games[0]}','${player}','${day}','${week}',${score},'${finished}','valid');
+  insert into private.flappy_sessions values('${session}','${started}');
+  insert into private.flappy_runs values('${player}','${day}',${score},'${session}','${games[1]}','${week}','valid');
+  insert into private.jumping_race_sessions values('${session}','${player}','${started}');
+  insert into private.jumping_race_results values('${player}',${score},'${finished}','${session}','verified');`);
+}
+await run("select private.refresh_competition_week('"+games[0]+"','2027-01-04')");
+assert.equal(Number((await one("select weekly_total_score n from public.weekly_tournament_totals where tournament_week_start='2027-01-04'")).n),200);
+assert.equal(Number((await one("select weekly_total n from private.flappy_prize_standings('2027-01-04')")).n),200);
+assert.equal(Number((await one("select weekly_total n from private.jr_prize_standings('2027-01-04')")).n),200);
+assert.equal(Number((await one("select count(*) n from private.rtw_effective_winner_candidates('2026-12-28')")).n),0);
+assert.equal(Number((await one("select count(*) n from private.flappy_prize_standings('2026-12-28')")).n),0);
+assert.equal(Number((await one("select count(*) n from private.jr_prize_standings('2026-12-28')")).n),0);
+assert.equal(Number((await one('select available_cents n from public.prize_balances')).n),0);
+for(const role of ['anon','authenticated','service_role']){
+ assert.equal((await one("select has_function_privilege('"+role+"','private.weekly_prize_launch_at()','EXECUTE') ok")).ok,false);
+}
+console.log('PASS: Jan 4 midnight New York across all 3 games, Jan 1-3 practice excluded, spanning run excluded, old balances and privilege restrictions preserved');
+
 await run(readFileSync(new URL('../../supabase/migrations/20261226001155_read_only_official_previous_week_winners.sql',import.meta.url),'utf8'));
 for(const slug of ['race-to-win','flappy-race','jumping-race']) assert.deepEqual((await one("select public.rtw_read_official_last_week_winners('"+slug+"','2026-12-14') x")).x,[]);
 await run('set role anon');

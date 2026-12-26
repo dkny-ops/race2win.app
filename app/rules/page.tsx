@@ -8,7 +8,7 @@ export default function RulesPage() {
     <section className="page-section shell narrow legal-copy">
       <p className="eyebrow">RACE TO WIN · PLAYER RULES</p>
       <h1>Know the rules before you race.</h1>
-      <p className="page-lede">These rules describe the planned official competitions for Race To Win, Flappy Race and Jumping Race. The website is under construction. Before official launch, all tournaments, scores, rankings, prizes and balances are for testing only and create no prize or payout entitlement. Pre-launch results never qualify for prizes.</p>
+      <p className="page-lede">These rules describe the planned official competitions for Race To Win, Flappy Race and Jumping Race. The website is under construction. Before the official tournament start on January 4, 2027 at 12:00 a.m. New York time, all tournaments, scores, rankings, prizes and balances are for testing only and create no prize or payout entitlement. Pre-launch results never qualify for prizes.</p>
       <div className="rule-grid">
         <article>
           <h2>Official play</h2>
@@ -24,7 +24,7 @@ export default function RulesPage() {
         </article>
         <article>
           <h2>Claims and payments</h2>
-          <p>After official launch, the planned weekly prize pool is US$10 per game: first place US$5, second place US$3, and third place US$2. Across Race To Win, Flappy Race and Jumping Race, the combined planned weekly prize pool is US$30. All awards remain subject to published event rules, territorial eligibility, verified results and manual approval. No pre-launch results qualify.</p>
+          <p>After the official tournament start, the planned weekly prize pool is US$10 per game: first place US$5, second place US$3, and third place US$2. Across Race To Win, Flappy Race and Jumping Race, the combined planned weekly prize pool is US$30. All awards remain subject to published event rules, territorial eligibility, verified results and manual approval. No pre-launch results qualify.</p>
           <p>For a prize program that expressly adopts the Terms, the minimum withdrawal is US$20 across Race To Win, Flappy Race, Jumping Race, and future games using the shared prize wallet. Smaller valid awards accumulate in your eligible balance until that threshold is reached, subject to the announced program rules. Eligibility, results, and payment details require human approval. Payments are handled manually; neither a ranking nor a claim triggers automatic payment. No exact payment date is guaranteed while verification is pending.</p>
         </article>
         <article>
